@@ -1026,11 +1026,17 @@ namespace PromVesClient
         {
             var serialResult = _serialPortBoardService.Load();
 
-            if (serialResult.Success &&
-                serialResult.Data.SerialPortsBoards.Count > 0)
+            if (!serialResult.Success)
             {
-                var settings =
-                    serialResult.Data.SerialPortsBoards[0];
+                MessageBox.Show(
+                    serialResult.Message,
+                    "Ошибка загрузки настроек главной конфигурации",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            else if (serialResult.Data?.SerialPortsBoards.Count > 0)
+            {
+                var settings = serialResult.Data.SerialPortsBoards[0];
 
                 SelectComboBoxItem(cbPort5, settings.PortName);
                 SelectComboBoxItem(cbBaudRate5, settings.BaudRate);
@@ -1038,23 +1044,33 @@ namespace PromVesClient
                 SelectComboBoxItem(cbParity5, settings.Parity);
                 SelectComboBoxItem(cbStopBits5, settings.StopBits);
                 SelectComboBoxItem(cbHandshake5, settings.Handshake);
-
-                var generalResult = _generalConfiguratorService.Load();
-
-                if (generalResult.Success)
-                {
-                    SelectComboBoxItem(protocolcb, generalResult.Data.GeneralConfigurator.Protocol);
-
-                    SelectComboBoxItem(Boardcb, generalResult.Data.GeneralConfigurator.Board);
-
-                    SelectComboBoxItem(
-                        cameraUsecb,
-                        generalResult.Data.GeneralConfigurator.UseCamera ? "Да" : "Нет");
-                    SelectComboBoxItem(
-                        Dynamiccb,
-                        generalResult.Data.GeneralConfigurator.StateDynamic ? "Да" : "Нет");
-                }
             }
+
+            var generalResult = _generalConfiguratorService.Load();
+
+            if (!generalResult.Success)
+            {
+                MessageBox.Show(
+                    generalResult.Message,
+                    "Ошибка загрузки общих настроек",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return;
+            }
+
+            if (generalResult.Data?.GeneralConfigurator == null)
+                return;
+
+            SelectComboBoxItem(protocolcb, generalResult.Data.GeneralConfigurator.Protocol);
+
+            SelectComboBoxItem(Boardcb, generalResult.Data.GeneralConfigurator.Board);
+
+            SelectComboBoxItem(
+                cameraUsecb,
+                generalResult.Data.GeneralConfigurator.UseCamera ? "Да" : "Нет");
+            SelectComboBoxItem(
+                Dynamiccb,
+                generalResult.Data.GeneralConfigurator.StateDynamic ? "Да" : "Нет");
         }
 
         private void Boardcb_SelectedIndexChanged(object sender, EventArgs e)
