@@ -32,11 +32,6 @@
             btnReadZeroCode = new Button();
             label1 = new Label();
             dataGridView2 = new DataGridView();
-            ChannelNumber = new DataGridViewTextBoxColumn();
-            ZeroCode = new DataGridViewTextBoxColumn();
-            ReferenceCode = new DataGridViewTextBoxColumn();
-            ReferenceWeight = new DataGridViewTextBoxColumn();
-            WeightCoefficient = new DataGridViewTextBoxColumn();
             panel1 = new Panel();
             panel6 = new Panel();
             label3 = new Label();
@@ -62,6 +57,15 @@
             btnCancelChange = new Button();
             btnSaveChange = new Button();
             label2 = new Label();
+            ChannelNumber = new DataGridViewTextBoxColumn();
+            ZeroCode = new DataGridViewTextBoxColumn();
+            ReferenceCode = new DataGridViewTextBoxColumn();
+            ReferenceWeight = new DataGridViewTextBoxColumn();
+            WeightCoefficient = new DataGridViewTextBoxColumn();
+            WeightOffset = new DataGridViewTextBoxColumn();
+            textBoxWeightOffset = new TextBox();
+            label4 = new Label();
+            btnSaveWeightOffset = new Button();
             ((System.ComponentModel.ISupportInitialize)dataGridView2).BeginInit();
             panel1.SuspendLayout();
             panel6.SuspendLayout();
@@ -74,7 +78,7 @@
             // btnReadZeroCode
             // 
             btnReadZeroCode.Font = new Font("Segoe UI", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            btnReadZeroCode.Location = new Point(16, 330);
+            btnReadZeroCode.Location = new Point(16, 363);
             btnReadZeroCode.Name = "btnReadZeroCode";
             btnReadZeroCode.Size = new Size(239, 38);
             btnReadZeroCode.TabIndex = 2;
@@ -86,7 +90,7 @@
             // 
             label1.AutoSize = true;
             label1.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            label1.Location = new Point(16, 114);
+            label1.Location = new Point(16, 109);
             label1.Name = "label1";
             label1.Size = new Size(52, 21);
             label1.TabIndex = 8;
@@ -96,47 +100,21 @@
             // dataGridView2
             // 
             dataGridView2.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridView2.Columns.AddRange(new DataGridViewColumn[] { ChannelNumber, ZeroCode, ReferenceCode, ReferenceWeight, WeightCoefficient });
+            dataGridView2.Columns.AddRange(new DataGridViewColumn[] { ChannelNumber, ZeroCode, ReferenceCode, ReferenceWeight, WeightCoefficient, WeightOffset });
             dataGridView2.Location = new Point(3, 54);
             dataGridView2.Name = "dataGridView2";
-            dataGridView2.Size = new Size(623, 438);
+            dataGridView2.Size = new Size(723, 425);
             dataGridView2.TabIndex = 1;
-            // 
-            // ChannelNumber
-            // 
-            ChannelNumber.HeaderText = "Канал";
-            ChannelNumber.Name = "ChannelNumber";
-            ChannelNumber.Width = 120;
-            // 
-            // ZeroCode
-            // 
-            ZeroCode.HeaderText = "Код нуля";
-            ZeroCode.Name = "ZeroCode";
-            ZeroCode.Width = 120;
-            // 
-            // ReferenceCode
-            // 
-            ReferenceCode.HeaderText = "Код эталона";
-            ReferenceCode.Name = "ReferenceCode";
-            ReferenceCode.Width = 120;
-            // 
-            // ReferenceWeight
-            // 
-            ReferenceWeight.HeaderText = "Эталонный вес, кг. ";
-            ReferenceWeight.Name = "ReferenceWeight";
-            ReferenceWeight.Width = 120;
-            // 
-            // WeightCoefficient
-            // 
-            WeightCoefficient.HeaderText = "Коэффицент";
-            WeightCoefficient.Name = "WeightCoefficient";
             // 
             // panel1
             // 
             panel1.BorderStyle = BorderStyle.FixedSingle;
+            panel1.Controls.Add(btnSaveWeightOffset);
+            panel1.Controls.Add(textBoxWeightOffset);
+            panel1.Controls.Add(label4);
+            panel1.Controls.Add(btnCalculateTheCoefficient);
             panel1.Controls.Add(panel6);
             panel1.Controls.Add(comboBoxChanel);
-            panel1.Controls.Add(btnCalculateTheCoefficient);
             panel1.Controls.Add(btnReadReferenceValue);
             panel1.Controls.Add(textBoxWeightCoefficient);
             panel1.Controls.Add(textBoxReferenceWeight);
@@ -151,9 +129,9 @@
             panel1.Controls.Add(panel2);
             panel1.Controls.Add(btnReadZeroCode);
             panel1.Controls.Add(label1);
-            panel1.Location = new Point(655, 12);
+            panel1.Location = new Point(765, 12);
             panel1.Name = "panel1";
-            panel1.Size = new Size(518, 438);
+            panel1.Size = new Size(518, 501);
             panel1.TabIndex = 15;
             panel1.Paint += panel1_Paint;
             // 
@@ -175,9 +153,9 @@
             label3.ForeColor = SystemColors.ControlLightLight;
             label3.Location = new Point(15, 11);
             label3.Name = "label3";
-            label3.Size = new Size(288, 25);
+            label3.Size = new Size(201, 25);
             label3.TabIndex = 0;
-            label3.Text = "Соединение с весами отсутвует";
+            label3.Text = "Соединение с весами";
             label3.Click += label3_Click;
             // 
             // comboBoxChanel
@@ -185,7 +163,7 @@
             comboBoxChanel.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
             comboBoxChanel.FormattingEnabled = true;
             comboBoxChanel.Items.AddRange(new object[] { "Канал 1", "Канал 2", "Канал 3", "Канал 4", "Канал 5", "Канал 6" });
-            comboBoxChanel.Location = new Point(263, 115);
+            comboBoxChanel.Location = new Point(263, 110);
             comboBoxChanel.Name = "comboBoxChanel";
             comboBoxChanel.Size = new Size(237, 29);
             comboBoxChanel.TabIndex = 22;
@@ -194,7 +172,7 @@
             // btnCalculateTheCoefficient
             // 
             btnCalculateTheCoefficient.Font = new Font("Segoe UI", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            btnCalculateTheCoefficient.Location = new Point(16, 381);
+            btnCalculateTheCoefficient.Location = new Point(16, 451);
             btnCalculateTheCoefficient.Name = "btnCalculateTheCoefficient";
             btnCalculateTheCoefficient.Size = new Size(484, 38);
             btnCalculateTheCoefficient.TabIndex = 21;
@@ -205,7 +183,7 @@
             // btnReadReferenceValue
             // 
             btnReadReferenceValue.Font = new Font("Segoe UI", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            btnReadReferenceValue.Location = new Point(261, 330);
+            btnReadReferenceValue.Location = new Point(261, 363);
             btnReadReferenceValue.Name = "btnReadReferenceValue";
             btnReadReferenceValue.Size = new Size(239, 38);
             btnReadReferenceValue.TabIndex = 20;
@@ -216,7 +194,7 @@
             // textBoxWeightCoefficient
             // 
             textBoxWeightCoefficient.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            textBoxWeightCoefficient.Location = new Point(263, 294);
+            textBoxWeightCoefficient.Location = new Point(263, 289);
             textBoxWeightCoefficient.Multiline = true;
             textBoxWeightCoefficient.Name = "textBoxWeightCoefficient";
             textBoxWeightCoefficient.ReadOnly = true;
@@ -226,7 +204,7 @@
             // textBoxReferenceWeight
             // 
             textBoxReferenceWeight.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            textBoxReferenceWeight.Location = new Point(263, 258);
+            textBoxReferenceWeight.Location = new Point(263, 253);
             textBoxReferenceWeight.Multiline = true;
             textBoxReferenceWeight.Name = "textBoxReferenceWeight";
             textBoxReferenceWeight.Size = new Size(237, 30);
@@ -236,7 +214,7 @@
             // 
             label12.AutoSize = true;
             label12.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            label12.Location = new Point(16, 294);
+            label12.Location = new Point(16, 289);
             label12.Name = "label12";
             label12.Size = new Size(203, 21);
             label12.TabIndex = 17;
@@ -246,7 +224,7 @@
             // 
             label11.AutoSize = true;
             label11.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            label11.Location = new Point(16, 258);
+            label11.Location = new Point(16, 253);
             label11.Name = "label11";
             label11.Size = new Size(136, 21);
             label11.TabIndex = 16;
@@ -256,7 +234,7 @@
             // 
             label10.AutoSize = true;
             label10.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            label10.Location = new Point(16, 222);
+            label10.Location = new Point(16, 217);
             label10.Name = "label10";
             label10.Size = new Size(128, 21);
             label10.TabIndex = 15;
@@ -265,7 +243,7 @@
             // textBoxReferenceCode
             // 
             textBoxReferenceCode.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            textBoxReferenceCode.Location = new Point(263, 222);
+            textBoxReferenceCode.Location = new Point(263, 217);
             textBoxReferenceCode.Multiline = true;
             textBoxReferenceCode.Name = "textBoxReferenceCode";
             textBoxReferenceCode.Size = new Size(237, 30);
@@ -275,7 +253,7 @@
             // 
             label9.AutoSize = true;
             label9.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            label9.Location = new Point(16, 186);
+            label9.Location = new Point(16, 181);
             label9.Name = "label9";
             label9.Size = new Size(74, 21);
             label9.TabIndex = 13;
@@ -284,7 +262,7 @@
             // textBoxZeroCode
             // 
             textBoxZeroCode.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            textBoxZeroCode.Location = new Point(263, 186);
+            textBoxZeroCode.Location = new Point(263, 181);
             textBoxZeroCode.Multiline = true;
             textBoxZeroCode.Name = "textBoxZeroCode";
             textBoxZeroCode.Size = new Size(237, 30);
@@ -293,7 +271,7 @@
             // textBoxCurrentADCcode
             // 
             textBoxCurrentADCcode.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            textBoxCurrentADCcode.Location = new Point(263, 150);
+            textBoxCurrentADCcode.Location = new Point(263, 145);
             textBoxCurrentADCcode.Multiline = true;
             textBoxCurrentADCcode.Name = "textBoxCurrentADCcode";
             textBoxCurrentADCcode.Size = new Size(237, 30);
@@ -303,7 +281,7 @@
             // 
             label8.AutoSize = true;
             label8.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            label8.Location = new Point(16, 153);
+            label8.Location = new Point(16, 148);
             label8.Name = "label8";
             label8.Size = new Size(139, 21);
             label8.TabIndex = 10;
@@ -336,7 +314,7 @@
             panel3.Controls.Add(dataGridView2);
             panel3.Location = new Point(12, 12);
             panel3.Name = "panel3";
-            panel3.Size = new Size(637, 501);
+            panel3.Size = new Size(730, 501);
             panel3.TabIndex = 16;
             // 
             // panel4
@@ -346,7 +324,7 @@
             panel4.Controls.Add(label13);
             panel4.Location = new Point(0, -1);
             panel4.Name = "panel4";
-            panel4.Size = new Size(636, 49);
+            panel4.Size = new Size(729, 49);
             panel4.TabIndex = 0;
             // 
             // label13
@@ -368,12 +346,12 @@
             panel5.Controls.Add(label2);
             panel5.Location = new Point(-10, 519);
             panel5.Name = "panel5";
-            panel5.Size = new Size(1210, 54);
+            panel5.Size = new Size(1313, 54);
             panel5.TabIndex = 17;
             // 
             // btnCancelChange
             // 
-            btnCancelChange.Location = new Point(970, 10);
+            btnCancelChange.Location = new Point(1082, 10);
             btnCancelChange.Name = "btnCancelChange";
             btnCancelChange.Size = new Size(210, 35);
             btnCancelChange.TabIndex = 2;
@@ -384,7 +362,7 @@
             // btnSaveChange
             // 
             btnSaveChange.Font = new Font("Segoe UI", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            btnSaveChange.Location = new Point(754, 10);
+            btnSaveChange.Location = new Point(866, 10);
             btnSaveChange.Name = "btnSaveChange";
             btnSaveChange.Size = new Size(210, 35);
             btnSaveChange.TabIndex = 1;
@@ -398,15 +376,79 @@
             label2.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
             label2.Location = new Point(38, 16);
             label2.Name = "label2";
-            label2.Size = new Size(318, 21);
+            label2.Size = new Size(317, 21);
             label2.TabIndex = 0;
-            label2.Text = "Файд конфигурации: ConfigСalibration.json";
+            label2.Text = "Файл конфигурации: ConfigСalibration.json";
+            // 
+            // ChannelNumber
+            // 
+            ChannelNumber.HeaderText = "Канал";
+            ChannelNumber.Name = "ChannelNumber";
+            ChannelNumber.Width = 120;
+            // 
+            // ZeroCode
+            // 
+            ZeroCode.HeaderText = "Код нуля";
+            ZeroCode.Name = "ZeroCode";
+            ZeroCode.Width = 120;
+            // 
+            // ReferenceCode
+            // 
+            ReferenceCode.HeaderText = "Код эталона";
+            ReferenceCode.Name = "ReferenceCode";
+            ReferenceCode.Width = 120;
+            // 
+            // ReferenceWeight
+            // 
+            ReferenceWeight.HeaderText = "Эталонный вес, кг. ";
+            ReferenceWeight.Name = "ReferenceWeight";
+            ReferenceWeight.Width = 120;
+            // 
+            // WeightCoefficient
+            // 
+            WeightCoefficient.HeaderText = "Коэффициент";
+            WeightCoefficient.Name = "WeightCoefficient";
+            // 
+            // WeightOffset
+            // 
+            WeightOffset.HeaderText = "Смещение веса";
+            WeightOffset.Name = "WeightOffset";
+            // 
+            // textBoxWeightOffset
+            // 
+            textBoxWeightOffset.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
+            textBoxWeightOffset.Location = new Point(263, 327);
+            textBoxWeightOffset.Multiline = true;
+            textBoxWeightOffset.Name = "textBoxWeightOffset";
+            textBoxWeightOffset.Size = new Size(237, 30);
+            textBoxWeightOffset.TabIndex = 24;
+            // 
+            // label4
+            // 
+            label4.AutoSize = true;
+            label4.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
+            label4.Location = new Point(16, 327);
+            label4.Name = "label4";
+            label4.Size = new Size(142, 21);
+            label4.TabIndex = 23;
+            label4.Text = "Смещение веса, кг";
+            // 
+            // btnSaveWeightOffset
+            // 
+            btnSaveWeightOffset.Font = new Font("Segoe UI", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
+            btnSaveWeightOffset.Location = new Point(16, 407);
+            btnSaveWeightOffset.Name = "btnSaveWeightOffset";
+            btnSaveWeightOffset.Size = new Size(484, 38);
+            btnSaveWeightOffset.TabIndex = 25;
+            btnSaveWeightOffset.Text = "Изменить смещение веса";
+            btnSaveWeightOffset.UseVisualStyleBackColor = true;
+            btnSaveWeightOffset.Click += btnSaveWeightOffset_Click;
             // 
             // PMCalibrationForm
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1184, 586);
+            ClientSize = new Size(1301, 586);
             Controls.Add(panel5);
             Controls.Add(panel3);
             Controls.Add(panel1);
@@ -456,12 +498,16 @@
         private Button btnCancelChange;
         private Button btnSaveChange;
         private ComboBox comboBoxChanel;
+        private Panel panel6;
+        private Label label3;
         private DataGridViewTextBoxColumn ChannelNumber;
         private DataGridViewTextBoxColumn ZeroCode;
         private DataGridViewTextBoxColumn ReferenceCode;
         private DataGridViewTextBoxColumn ReferenceWeight;
         private DataGridViewTextBoxColumn WeightCoefficient;
-        private Panel panel6;
-        private Label label3;
+        private DataGridViewTextBoxColumn WeightOffset;
+        private TextBox textBoxWeightOffset;
+        private Label label4;
+        private Button btnSaveWeightOffset;
     }
 }

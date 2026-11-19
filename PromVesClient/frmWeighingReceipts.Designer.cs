@@ -296,6 +296,7 @@
             // 
             // btnMedia
             // 
+            btnMedia.Enabled = false;
             btnMedia.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
             btnMedia.Location = new Point(1132, 543);
             btnMedia.Name = "btnMedia";

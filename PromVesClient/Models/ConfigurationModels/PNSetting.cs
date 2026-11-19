@@ -16,5 +16,7 @@ namespace PromVesClient.Models.ConfigurationModels
         public decimal ReferenceWeight { get; set; }
         //коэффицент эталонного веса
         public decimal WeightCoefficient { get; set; }
+        // Поправка результата взвешивания для конкретного канала
+        public decimal WeightOffset { get; set; }
     }
 }

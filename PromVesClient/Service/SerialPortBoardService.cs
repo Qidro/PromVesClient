@@ -27,7 +27,7 @@ namespace PromVesClient.Service
                 AppContext.BaseDirectory,
                 "Configuration");
 
-            _settingsPath = @"C:\PromVesNew\PromVesServer\Configuration\SerialPortsBoards.json";
+            _settingsPath = @"C:\PromVesNew\PromVesServer\Configuration\ConfigPortBoard.json";
         }
         //метод загрузки настроек COM-порта табло
         public ServiceResult<SerialPortBoardConfiguration> Load()

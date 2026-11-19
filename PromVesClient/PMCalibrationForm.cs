@@ -20,7 +20,6 @@ namespace PromVesClient
         private readonly ILogger<PMCalibrationForm> _logger;
 
         private List<PNSetting> PNSettingList = new List<PNSetting>();
-        private List<PNSetting> PNSettingSaveList = new List<PNSetting>();
         //обьект, который отвечает за подключение/отключение/получение данных сервера
         private readonly TcpService _tcpService;
 
@@ -38,6 +37,9 @@ namespace PromVesClient
             dataGridView2.Columns["ReferenceCode"].DataPropertyName = "ReferenceCode";
             dataGridView2.Columns["ReferenceWeight"].DataPropertyName = "ReferenceWeight";
             dataGridView2.Columns["WeightCoefficient"].DataPropertyName = "WeightCoefficient";
+            // Привязываем новую колонку к свойству модели, чтобы значение
+            // автоматически отображалось в таблице и участвовало в сохранении.
+            dataGridView2.Columns["WeightOffset"].DataPropertyName = "WeightOffset";
             this.FormClosing += Form1_FormClosing;
             //регистрации метода на ожидание новых данных
             _tcpService.MessageReceived += ProcessMessage;
@@ -86,10 +88,12 @@ namespace PromVesClient
             if (setting == null)
                 return;
 
+            // Заполняем поля формы значениями именно выбранного канала.
             textBoxZeroCode.Text = setting.ZeroCode.ToString();
             textBoxReferenceCode.Text = setting.ReferenceCode.ToString();
             textBoxReferenceWeight.Text = setting.ReferenceWeight.ToString();
             textBoxWeightCoefficient.Text = setting.WeightCoefficient.ToString();
+            textBoxWeightOffset.Text = setting.WeightOffset.ToString();
         }
 
         private async void PMCalibrationForm_Load(object sender, EventArgs e)
@@ -343,39 +347,73 @@ namespace PromVesClient
             //LimeGreen
         }
 
-        private async void btnSaveChange_Click(object sender, EventArgs e)
+        // Изменяет смещение в модели выбранного канала.
+        // Запись в ConfigСalibration.json выполняется общей кнопкой
+        // "Сохранить изменения", как и для остальных параметров калибровки.
+        private void btnSaveWeightOffset_Click(object sender, EventArgs e)
         {
-            //PNSettingList.Clear();
-            foreach (DataGridViewRow row in dataGridView2.Rows)
+            if (comboBoxChanel.SelectedItem == null || PNSettingList == null)
             {
-                // Пропускаем пустую строку для добавления новой записи
-                if (row.IsNewRow)
-                    continue;
-
-                var setting = new PNSetting
-                {
-                    ChannelNumber = Convert.ToInt32(
-                        row.Cells["ChannelNumber"].Value),
-
-                    ZeroCode = Convert.ToDecimal(
-                        row.Cells["ZeroCode"].Value),
-
-                    ReferenceCode = Convert.ToDecimal(
-                        row.Cells["ReferenceCode"].Value),
-
-                    ReferenceWeight = Convert.ToDecimal(
-                        row.Cells["ReferenceWeight"].Value),
-
-                    WeightCoefficient = Convert.ToDecimal(
-                        row.Cells["WeightCoefficient"].Value)
-                };
-
-                PNSettingSaveList.Add(setting);
+                MessageBox.Show("Выберите канал для изменения смещения веса", "Предупреждение", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
 
-            // Сохраняем обновлённый список в JSON
-            await _calibrationService.SaveSettingCalibrationAsync(PNSettingSaveList);
-            PNSettingSaveList.Clear();
+            // Используем текущую культуру приложения, чтобы корректно
+            // обработать разделитель дробной части, например 1,25.
+            if (!decimal.TryParse(
+                textBoxWeightOffset.Text,
+                NumberStyles.Number,
+                CultureInfo.CurrentCulture,
+                out decimal weightOffset))
+            {
+                MessageBox.Show("Введите корректное смещение веса", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            string selectedChannel = comboBoxChanel.SelectedItem.ToString();
+            string number = new string(selectedChannel.Where(char.IsDigit).ToArray());
+
+            if (!int.TryParse(number, out int channelNumber))
+                return;
+
+            var setting = PNSettingList.FirstOrDefault(
+                x => x.ChannelNumber == channelNumber);
+
+            if (setting == null)
+            {
+                MessageBox.Show("Настройки выбранного канала не найдены", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            // Обновляем объект списка, являющийся источником данных таблицы.
+            setting.WeightOffset = weightOffset;
+            textBoxWeightOffset.Text = weightOffset.ToString();
+            dataGridView2.Refresh();
+        }
+
+        private async void btnSaveChange_Click(object sender, EventArgs e)
+        {
+            // Завершаем редактирование активной ячейки до сериализации модели.
+            dataGridView2.EndEdit();
+
+            // Сохраняем весь список моделей, включая WeightOffset.
+            var result = await _calibrationService.SaveSettingCalibrationAsync(PNSettingList);
+
+            if (!result.Success)
+            {
+                MessageBox.Show(
+                    $"Не удалось сохранить изменения: {result.Message}",
+                    "Ошибка",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return;
+            }
+
+            MessageBox.Show(
+                "Изменения успешно сохранены.",
+                "Сохранение",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
         }
 
         private async void btnCancelChange_Click(object sender, EventArgs e)
