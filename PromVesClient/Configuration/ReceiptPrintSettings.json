@@ -4,7 +4,7 @@
   "R1": true,
   "L2": true,
   "R2": true,
-  "TareWeight": false,
+  "TareWeight": true,
   "GrossWeight": true,
   "NetWeight": true,
   "LoadCapacity": true,
