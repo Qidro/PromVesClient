@@ -209,6 +209,12 @@
             txtCamera1Login = new TextBox();
             txtCamera1Password = new TextBox();
             txtCamera1Ip = new TextBox();
+            tabPage6 = new TabPage();
+            btnRestartServerDynamicSetting = new Button();
+            button2 = new Button();
+            buttonSaveSettingDynamic = new Button();
+            groupBoxDynamic = new GroupBox();
+            txtDynamicCoefficient = new TextBox();
             label59 = new Label();
             label60 = new Label();
             label61 = new Label();
@@ -243,6 +249,8 @@
             groupBox13.SuspendLayout();
             groupBox12.SuspendLayout();
             groupBox11.SuspendLayout();
+            tabPage6.SuspendLayout();
+            groupBoxDynamic.SuspendLayout();
             SuspendLayout();
             // 
             // groupBox1
@@ -882,6 +890,7 @@
             tabControl1.Controls.Add(tabPage3);
             tabControl1.Controls.Add(tabPage4);
             tabControl1.Controls.Add(tabPage5);
+            tabControl1.Controls.Add(tabPage6);
             tabControl1.Location = new Point(0, 0);
             tabControl1.Name = "tabControl1";
             tabControl1.SelectedIndex = 0;
@@ -2041,6 +2050,69 @@
             txtCamera1Ip.Size = new Size(153, 23);
             txtCamera1Ip.TabIndex = 4;
             // 
+            // tabPage6
+            // 
+            tabPage6.Controls.Add(btnRestartServerDynamicSetting);
+            tabPage6.Controls.Add(button2);
+            tabPage6.Controls.Add(buttonSaveSettingDynamic);
+            tabPage6.Controls.Add(groupBoxDynamic);
+            tabPage6.Location = new Point(4, 24);
+            tabPage6.Name = "tabPage6";
+            tabPage6.Padding = new Padding(3);
+            tabPage6.Size = new Size(807, 561);
+            tabPage6.TabIndex = 5;
+            tabPage6.Text = "Настройка динамики";
+            tabPage6.UseVisualStyleBackColor = true;
+            // 
+            // btnRestartServerDynamicSetting
+            // 
+            btnRestartServerDynamicSetting.Location = new Point(502, 187);
+            btnRestartServerDynamicSetting.Name = "btnRestartServerDynamicSetting";
+            btnRestartServerDynamicSetting.Size = new Size(171, 39);
+            btnRestartServerDynamicSetting.TabIndex = 13;
+            btnRestartServerDynamicSetting.Text = "Перезапуск службы";
+            btnRestartServerDynamicSetting.UseVisualStyleBackColor = true;
+            btnRestartServerDynamicSetting.Click += button1_Click;
+            // 
+            // button2
+            // 
+            button2.Location = new Point(502, 78);
+            button2.Name = "button2";
+            button2.Size = new Size(171, 39);
+            button2.TabIndex = 12;
+            button2.Text = "По умолчанию";
+            button2.UseVisualStyleBackColor = true;
+            button2.Click += button2_Click;
+            // 
+            // buttonSaveSettingDynamic
+            // 
+            buttonSaveSettingDynamic.Location = new Point(502, 33);
+            buttonSaveSettingDynamic.Name = "buttonSaveSettingDynamic";
+            buttonSaveSettingDynamic.Size = new Size(171, 39);
+            buttonSaveSettingDynamic.TabIndex = 11;
+            buttonSaveSettingDynamic.Text = "Сохранить";
+            buttonSaveSettingDynamic.UseVisualStyleBackColor = true;
+            buttonSaveSettingDynamic.Click += buttonSaveSettingDynamic_Click;
+            // 
+            // groupBoxDynamic
+            // 
+            groupBoxDynamic.Controls.Add(txtDynamicCoefficient);
+            groupBoxDynamic.Location = new Point(46, 33);
+            groupBoxDynamic.Name = "groupBoxDynamic";
+            groupBoxDynamic.Size = new Size(258, 96);
+            groupBoxDynamic.TabIndex = 7;
+            groupBoxDynamic.TabStop = false;
+            groupBoxDynamic.Text = "Настройка динамического взвешивания";
+            // 
+            // txtDynamicCoefficient
+            // 
+            txtDynamicCoefficient.Location = new Point(15, 22);
+            txtDynamicCoefficient.Multiline = true;
+            txtDynamicCoefficient.Name = "txtDynamicCoefficient";
+            txtDynamicCoefficient.PlaceholderText = "Коэффициент";
+            txtDynamicCoefficient.Size = new Size(160, 27);
+            txtDynamicCoefficient.TabIndex = 0;
+            // 
             // label59
             // 
             label59.Location = new Point(0, 0);
@@ -2179,6 +2251,9 @@
             groupBox12.PerformLayout();
             groupBox11.ResumeLayout(false);
             groupBox11.PerformLayout();
+            tabPage6.ResumeLayout(false);
+            groupBoxDynamic.ResumeLayout(false);
+            groupBoxDynamic.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -2376,5 +2451,11 @@
         private Label label71;
         private ComboBox Dynamiccb;
         private Label label72;
+        private TabPage tabPage6;
+        private GroupBox groupBoxDynamic;
+        private TextBox txtDynamicCoefficient;
+        private Button btnRestartServerDynamicSetting;
+        private Button button2;
+        private Button buttonSaveSettingDynamic;
     }
 }

@@ -80,6 +80,7 @@ namespace PromVesClient
             services.AddSingleton<ModbusTcpService>();
             services.AddSingleton<SerialPortBoardService>();
             services.AddSingleton<GeneralConfiguratorService>();
+            services.AddSingleton<DynamicConfigurationService>();
             services.AddSingleton<ConfigService>();
             services.AddSingleton<PromVesServerService>();
             services.AddSingleton<CalibrationService>();

@@ -1,6 +1,7 @@
 ﻿using PromVesClient.Service;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO.Ports;
 using System.Linq;
 using System.Net;
@@ -29,6 +30,8 @@ namespace PromVesClient
         private string[] _availablePorts = Array.Empty<string>();
         // Сервис для перезапуска службы PromVesServer
         private readonly PromVesServerService _promVesServerService;
+        // Сервис чтения и записи ConfigDynamic.json.
+        private readonly DynamicConfigurationService _dynamicConfigurationService;
 
         // количество используемых COM-портов
         private int _selectedPortCount = 4;
@@ -59,7 +62,8 @@ namespace PromVesClient
             ModbusTcpService modbusTcpService,
             SerialPortBoardService serialPortBoardService,
             GeneralConfiguratorService generalConfiguratorService,
-            PromVesServerService promVesServerService)
+            PromVesServerService promVesServerService,
+            DynamicConfigurationService dynamicConfigurationService)
         {
             InitializeComponent();
 
@@ -70,6 +74,7 @@ namespace PromVesClient
             _serialPortBoardService = serialPortBoardService;
             _generalConfiguratorService = generalConfiguratorService;
             _promVesServerService = promVesServerService;
+            _dynamicConfigurationService = dynamicConfigurationService;
 
             InitializeCollections();
             InitializeMoxaCollections();
@@ -104,6 +109,7 @@ namespace PromVesClient
                 await LoadPNSettingsAsync();
                 LoadMoxaSettings();
                 LoadBoardSettings();
+                await LoadDynamicSettingAsync();
             }
             catch (Exception ex)
             {
@@ -1435,6 +1441,79 @@ namespace PromVesClient
         private void tabPage3_Click(object sender, EventArgs e)
         {
 
+        }
+        //метод кнопки перезапуска сервера PromVesServer
+        private async void button1_Click(object sender, EventArgs e)
+        {
+            await _promVesServerService.RestartServerAsync();
+        }
+        //настройка динамического коэффициента по умолчанию
+        private void button2_Click(object sender, EventArgs e)
+        {
+            txtDynamicCoefficient.Text = "1";
+        }
+
+        private async Task LoadDynamicSettingAsync()
+        {
+            // Сервис скрывает от формы путь к файлу и детали десериализации.
+            var result = await _dynamicConfigurationService.LoadCoefficientAsync();
+            if (result.Success)
+            {
+                txtDynamicCoefficient.Text =
+                    result.Data.ToString(
+                        CultureInfo.CurrentCulture);
+            }
+            else
+            {
+                MessageBox.Show(
+                    result.Message,
+                    "Ошибка",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        private async void buttonSaveSettingDynamic_Click(object sender, EventArgs e)
+        {
+            // Приводим запятую к точке, чтобы ввод работал одинаково
+            // при русской и английской региональной настройке Windows.
+            string coefficientText = txtDynamicCoefficient.Text
+                .Trim()
+                .Replace(',', '.');
+
+            if (!decimal.TryParse(
+                coefficientText,
+                NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture,
+                out decimal dynamicCoefficient))
+            {
+                MessageBox.Show(
+                    "Введите корректное значение динамического коэффициента.",
+                    "Ошибка",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return;
+            }
+
+            // Форма отвечает за ввод пользователя, а сервис — за запись JSON.
+            var result = await _dynamicConfigurationService
+                .SaveCoefficientAsync(dynamicCoefficient);
+
+            if (!result.Success)
+            {
+                MessageBox.Show(
+                    result.Message,
+                    "Ошибка",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return;
+            }
+
+            MessageBox.Show(
+                "Динамический коэффициент успешно сохранен.",
+                "Сохранение",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
         }
     }
 }

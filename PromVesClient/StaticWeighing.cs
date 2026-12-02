@@ -176,7 +176,15 @@ namespace PromVesClient
             //в текущем режиме третьей платформы.
             serverWeights = new decimal[graphCount];
             InitializeComponent();
-
+            //отображения кнопки переключения учета веса платформ
+            if (graphCount != 3  && graphCount != 6)
+            {
+                btnSwitchingPlatform.Visible = false;
+            }
+            else
+            {
+                btnSwitchingPlatform.Visible = true;
+            }
             comboBoxVagonNumber.DropDownStyle = ComboBoxStyle.DropDown;
 
             comboBoxVagonNumber.DropDown += comboBoxVagonNumber_DropDown;
