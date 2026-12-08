@@ -14,5 +14,8 @@ namespace PromVesClient.Models.ConfigurationModels
 
         //режим динамического отображения состояния
         public bool StateDynamic { get; set; }
+
+        //распознавание состояния
+        public bool Recognition { get; set; }
     }
 }

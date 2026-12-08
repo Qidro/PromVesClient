@@ -32,10 +32,11 @@
             btnWeighing = new Button();
             lblConnectServer = new Label();
             dataGridViewReceipts = new DataGridView();
+            button1 = new Button();
+            VagonNumber = new DataGridViewComboBoxColumn();
             StartTimeColumn = new DataGridViewTextBoxColumn();
             EndTimeColumn = new DataGridViewTextBoxColumn();
             TotalWeightColumn = new DataGridViewTextBoxColumn();
-            button1 = new Button();
             ((System.ComponentModel.ISupportInitialize)dataGridViewReceipts).BeginInit();
             SuspendLayout();
             // 
@@ -55,7 +56,7 @@
             lblConnectServer.AutoSize = true;
             lblConnectServer.BackColor = Color.Red;
             lblConnectServer.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            lblConnectServer.Location = new Point(28, 21);
+            lblConnectServer.Location = new Point(39, 21);
             lblConnectServer.Name = "lblConnectServer";
             lblConnectServer.Size = new Size(182, 21);
             lblConnectServer.TabIndex = 27;
@@ -66,31 +67,12 @@
             dataGridViewReceipts.AllowUserToOrderColumns = true;
             dataGridViewReceipts.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dataGridViewReceipts.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridViewReceipts.Columns.AddRange(new DataGridViewColumn[] { StartTimeColumn, EndTimeColumn, TotalWeightColumn });
+            dataGridViewReceipts.Columns.AddRange(new DataGridViewColumn[] { VagonNumber, StartTimeColumn, EndTimeColumn, TotalWeightColumn });
             dataGridViewReceipts.Location = new Point(28, 70);
             dataGridViewReceipts.Name = "dataGridViewReceipts";
-            dataGridViewReceipts.ReadOnly = true;
-            dataGridViewReceipts.Size = new Size(608, 419);
+            dataGridViewReceipts.Size = new Size(1041, 419);
             dataGridViewReceipts.TabIndex = 25;
             dataGridViewReceipts.CellContentClick += dataGridViewReceipts_CellContentClick;
-            // 
-            // StartTimeColumn
-            // 
-            StartTimeColumn.HeaderText = "Начало";
-            StartTimeColumn.Name = "StartTimeColumn";
-            StartTimeColumn.ReadOnly = true;
-            // 
-            // EndTimeColumn
-            // 
-            EndTimeColumn.HeaderText = "Окончание";
-            EndTimeColumn.Name = "EndTimeColumn";
-            EndTimeColumn.ReadOnly = true;
-            // 
-            // TotalWeightColumn
-            // 
-            TotalWeightColumn.HeaderText = "Общий вес";
-            TotalWeightColumn.Name = "TotalWeightColumn";
-            TotalWeightColumn.ReadOnly = true;
             // 
             // button1
             // 
@@ -102,11 +84,33 @@
             button1.Text = "Сохранить взвешивание";
             button1.UseVisualStyleBackColor = true;
             // 
+            // VagonNumber
+            // 
+            VagonNumber.DisplayStyle = DataGridViewComboBoxDisplayStyle.ComboBox;
+            VagonNumber.HeaderText = "Номер вагона";
+            VagonNumber.Name = "VagonNumber";
+            VagonNumber.Resizable = DataGridViewTriState.True;
+            // 
+            // StartTimeColumn
+            // 
+            StartTimeColumn.HeaderText = "Начало";
+            StartTimeColumn.Name = "StartTimeColumn";
+            // 
+            // EndTimeColumn
+            // 
+            EndTimeColumn.HeaderText = "Окончание";
+            EndTimeColumn.Name = "EndTimeColumn";
+            // 
+            // TotalWeightColumn
+            // 
+            TotalWeightColumn.HeaderText = "Общий вес";
+            TotalWeightColumn.Name = "TotalWeightColumn";
+            // 
             // DynamicWeighing
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(648, 579);
+            ClientSize = new Size(1096, 579);
             Controls.Add(button1);
             Controls.Add(dataGridViewReceipts);
             Controls.Add(lblConnectServer);
@@ -126,6 +130,7 @@
         private Label lblConnectServer;
         private DataGridView dataGridViewReceipts;
         private Button button1;
+        private DataGridViewComboBoxColumn VagonNumber;
         private DataGridViewTextBoxColumn StartTimeColumn;
         private DataGridViewTextBoxColumn EndTimeColumn;
         private DataGridViewTextBoxColumn TotalWeightColumn;

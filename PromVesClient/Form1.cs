@@ -24,6 +24,8 @@ namespace PromVesClient
         private int CountGraphs;
 
         private bool UseCamera;
+
+        private bool Recognition;
         //в конструкторе открываем файл о версии приложения
         public Form1(ILogger<Form1> logger, UserService userService, CurrentUserService currentUserService, IServiceProvider serviceProvider
             , AppInfoService appInfoService
@@ -85,6 +87,16 @@ namespace PromVesClient
             {
                 MessageBox.Show($"Произошла ошибка получения статуса использования камеры, причина: {resultCamera.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            //получаем результат статуса использования распознавания состояния
+            var resultRecognition = await _configService.GetUseRecognitionAsync();
+            if (resultRecognition.Success == true)
+            {
+                Recognition = resultRecognition.Data;
+            }
+            else
+            {
+                MessageBox.Show($"Произошла ошибка получения статуса использования распознавания, причина: {resultRecognition.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private async void button1_Click(object sender, EventArgs e)
@@ -97,7 +109,7 @@ namespace PromVesClient
             //результат авторизации
             if (result.Success == true)
             {
-                _currentUserService.Login(result.Data!, CountGraphs, UseCamera);
+                _currentUserService.Login(result.Data!, CountGraphs, UseCamera, Recognition);
                 //MessageBox.Show("успешно", result.Data.PasswordHash);
                 var form = _serviceProvider.GetRequiredService<MainMenu>();
                 //var form = new MainMenu();

@@ -227,6 +227,8 @@
             label68 = new Label();
             label69 = new Label();
             label70 = new Label();
+            label73 = new Label();
+            Recognitioncb = new ComboBox();
             groupBox1.SuspendLayout();
             groupBox2.SuspendLayout();
             groupBox3.SuspendLayout();
@@ -1245,6 +1247,8 @@
             // 
             // tabPage3
             // 
+            tabPage3.Controls.Add(Recognitioncb);
+            tabPage3.Controls.Add(label73);
             tabPage3.Controls.Add(Dynamiccb);
             tabPage3.Controls.Add(label72);
             tabPage3.Controls.Add(cameraUsecb);
@@ -1272,7 +1276,7 @@
             Dynamiccb.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
             Dynamiccb.FormattingEnabled = true;
             Dynamiccb.Items.AddRange(new object[] { "Да", "Нет" });
-            Dynamiccb.Location = new Point(266, 204);
+            Dynamiccb.Location = new Point(320, 205);
             Dynamiccb.Name = "Dynamiccb";
             Dynamiccb.Size = new Size(168, 33);
             Dynamiccb.TabIndex = 14;
@@ -1281,7 +1285,7 @@
             // 
             label72.AutoSize = true;
             label72.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            label72.Location = new Point(22, 207);
+            label72.Location = new Point(70, 208);
             label72.Name = "label72";
             label72.Size = new Size(239, 25);
             label72.TabIndex = 13;
@@ -1293,7 +1297,7 @@
             cameraUsecb.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
             cameraUsecb.FormattingEnabled = true;
             cameraUsecb.Items.AddRange(new object[] { "Да", "Нет" });
-            cameraUsecb.Location = new Point(266, 161);
+            cameraUsecb.Location = new Point(320, 162);
             cameraUsecb.Name = "cameraUsecb";
             cameraUsecb.Size = new Size(168, 33);
             cameraUsecb.TabIndex = 12;
@@ -1302,7 +1306,7 @@
             // 
             label71.AutoSize = true;
             label71.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            label71.Location = new Point(55, 164);
+            label71.Location = new Point(103, 165);
             label71.Name = "label71";
             label71.Size = new Size(206, 25);
             label71.TabIndex = 11;
@@ -1353,7 +1357,7 @@
             groupBox9.Controls.Add(cbDataBits5);
             groupBox9.Controls.Add(cbBaudRate5);
             groupBox9.Controls.Add(cbPort5);
-            groupBox9.Location = new Point(213, 266);
+            groupBox9.Location = new Point(214, 333);
             groupBox9.Name = "groupBox9";
             groupBox9.Size = new Size(251, 219);
             groupBox9.TabIndex = 4;
@@ -1479,8 +1483,8 @@
             // 
             protocolcb.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
             protocolcb.FormattingEnabled = true;
-            protocolcb.Items.AddRange(new object[] { "ModbusTcp", "ModbusRtu", "St", "PN" });
-            protocolcb.Location = new Point(266, 120);
+            protocolcb.Items.AddRange(new object[] { "ModbusTcp", "ModbusRtu", "St", "PN", "DigitalSensor" });
+            protocolcb.Location = new Point(320, 121);
             protocolcb.Name = "protocolcb";
             protocolcb.Size = new Size(168, 33);
             protocolcb.TabIndex = 3;
@@ -1490,7 +1494,7 @@
             Boardcb.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
             Boardcb.FormattingEnabled = true;
             Boardcb.Items.AddRange(new object[] { "None", "YHLBoard", "GreenBoard" });
-            Boardcb.Location = new Point(266, 79);
+            Boardcb.Location = new Point(320, 80);
             Boardcb.Name = "Boardcb";
             Boardcb.Size = new Size(168, 33);
             Boardcb.TabIndex = 2;
@@ -1499,7 +1503,7 @@
             // 
             label43.AutoSize = true;
             label43.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            label43.Location = new Point(144, 123);
+            label43.Location = new Point(192, 124);
             label43.Name = "label43";
             label43.Size = new Size(97, 25);
             label43.TabIndex = 1;
@@ -1509,7 +1513,7 @@
             // 
             label42.AutoSize = true;
             label42.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            label42.Location = new Point(177, 82);
+            label42.Location = new Point(225, 83);
             label42.Name = "label42";
             label42.Size = new Size(64, 25);
             label42.TabIndex = 0;
@@ -2197,6 +2201,27 @@
             label70.Size = new Size(100, 23);
             label70.TabIndex = 0;
             // 
+            // label73
+            // 
+            label73.AutoSize = true;
+            label73.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
+            label73.Location = new Point(22, 246);
+            label73.Name = "label73";
+            label73.Size = new Size(287, 25);
+            label73.TabIndex = 15;
+            label73.Text = "Использование распознования";
+            // 
+            // Recognitioncb
+            // 
+            Recognitioncb.DropDownStyle = ComboBoxStyle.DropDownList;
+            Recognitioncb.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
+            Recognitioncb.FormattingEnabled = true;
+            Recognitioncb.Items.AddRange(new object[] { "Да", "Нет" });
+            Recognitioncb.Location = new Point(320, 246);
+            Recognitioncb.Name = "Recognitioncb";
+            Recognitioncb.Size = new Size(168, 33);
+            Recognitioncb.TabIndex = 16;
+            // 
             // ComPortSettingsForm
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
@@ -2457,5 +2482,7 @@
         private Button btnRestartServerDynamicSetting;
         private Button button2;
         private Button buttonSaveSettingDynamic;
+        private ComboBox Recognitioncb;
+        private Label label73;
     }
 }

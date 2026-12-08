@@ -186,9 +186,11 @@ namespace PromVesClient
                 btnSwitchingPlatform.Visible = true;
             }
             comboBoxVagonNumber.DropDownStyle = ComboBoxStyle.DropDown;
-
-            comboBoxVagonNumber.DropDown += comboBoxVagonNumber_DropDown;
-            comboBoxVagonNumber.SelectedIndexChanged += comboBoxVagonNumber_SelectedIndexChanged;
+            if (_currentUserService.UseCamera == false) 
+            {
+                comboBoxVagonNumber.DropDown += comboBoxVagonNumber_DropDown;
+                comboBoxVagonNumber.SelectedIndexChanged += comboBoxVagonNumber_SelectedIndexChanged;
+            }
             //comboBoxVagonNumber.TextUpdate += comboBoxVagonNumber_TextUpdate;
             //регистрации метода на ожидание новых данных
             _tcpService.MessageReceived += ProcessMessage;

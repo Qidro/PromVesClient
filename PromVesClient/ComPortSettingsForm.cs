@@ -986,7 +986,8 @@ namespace PromVesClient
                     Protocol = protocolcb.Text,
                     Board = Boardcb.Text,
                     UseCamera = cameraUsecb.Text == "Да",
-                    StateDynamic = Dynamiccb.Text == "Да"
+                    StateDynamic = Dynamiccb.Text == "Да",
+                    Recognition = Recognitioncb.Text == "Да"
                 }
             };
 
@@ -1077,6 +1078,9 @@ namespace PromVesClient
             SelectComboBoxItem(
                 Dynamiccb,
                 generalResult.Data.GeneralConfigurator.StateDynamic ? "Да" : "Нет");
+            SelectComboBoxItem(
+                Recognitioncb,
+                generalResult.Data.GeneralConfigurator.Recognition ? "Да" : "Нет");
         }
 
         private void Boardcb_SelectedIndexChanged(object sender, EventArgs e)

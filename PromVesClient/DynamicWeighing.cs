@@ -56,6 +56,8 @@ namespace PromVesClient
             _tcpService = tcpService;
             _logger = logger;
             InitializeComponent();
+            dataGridViewReceipts.EditingControlShowing += dataGridViewReceipts_EditingControlShowing;
+            dataGridViewReceipts.CellValidating += dataGridViewReceipts_CellValidating;
 
             _tcpService.MessageReceived += OnMessageReceived;
             _tcpService.ConnectionError += OnConnectionError;
@@ -74,7 +76,37 @@ namespace PromVesClient
         {
 
         }
+        private void dataGridViewReceipts_EditingControlShowing( object sender, DataGridViewEditingControlShowingEventArgs e)
+        {
+            if (dataGridViewReceipts.CurrentCell.OwningColumn.Name == "VagonNumber")
+            {
+                if (e.Control is ComboBox combo)
+                {
+                    combo.DropDownStyle = ComboBoxStyle.DropDown;
+                }
+            }
+        }
+        private void dataGridViewReceipts_CellValidating(
+    object sender,
+    DataGridViewCellValidatingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+                return;
 
+            if (dataGridViewReceipts.Columns[e.ColumnIndex].Name == "VagonNumber")
+            {
+                string value = Convert.ToString(e.FormattedValue);
+
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    var cell = (DataGridViewComboBoxCell)
+                        dataGridViewReceipts.Rows[e.RowIndex].Cells[e.ColumnIndex];
+
+                    if (!cell.Items.Contains(value))
+                        cell.Items.Add(value);
+                }
+            }
+        }
         private async void btnWeighing_Click(object sender, EventArgs e)
         {
             // Первое нажатие запускает взвешивание и подключается к порту 5004.

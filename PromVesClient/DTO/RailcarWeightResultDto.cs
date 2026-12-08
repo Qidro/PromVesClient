@@ -9,27 +9,17 @@ namespace PromVesClient.DTO
     // Результат взвешивания вагона, который приходит от сервера.
     public class RailcarWeightResultDto
     {
-        // Вес первой боковой стороны (COM-порт 1). 0, если порт не используется.
-        public decimal Side1Weight { get; set; }
+        // Вес каждого датчика. Ключ — логический идентификатор датчика.
+        // Dictionary сохраняет порядок добавления элементов в .NET 10.
+        public IReadOnlyDictionary<int, decimal> SensorWeights { get; init; } =
+            new Dictionary<int, decimal>();
 
-        // Вес второй боковой стороны (COM-порт 2). 0, если порт не используется.
-        public decimal Side2Weight { get; set; }
-
-        // Вес третьей боковой стороны (COM-порт 3). 0, если порт не используется.
-        public decimal Side3Weight { get; set; }
-
-        // Вес четвёртой боковой стороны (COM-порт 4). 0, если порт не используется.
-        public decimal Side4Weight { get; set; }
-
-        // Общий вес вагона: сумма всех четырёх боковых сторон.
-        public decimal TotalWeight { get; set; }
-
-        // Вес, полученный с каждого COM-порта.
-        public Dictionary<int, decimal> PortWeights { get; set; } = new();
+        // Общий вес вагона.
+        public decimal TotalWeight { get; init; }
 
         // Время начала и окончания прохода вагона.
-        public DateTime StartTime { get; set; }
-        public DateTime EndTime { get; set; }
+        public DateTime StartTime { get; init; }
+        public DateTime EndTime { get; init; }
     }
 
     // Принимает даты как в ISO 8601 (стандарт System.Text.Json),

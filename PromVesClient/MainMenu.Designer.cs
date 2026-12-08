@@ -58,7 +58,6 @@
             // 
             // dynamicWeighing
             // 
-            dynamicWeighing.Enabled = false;
             dynamicWeighing.Font = new Font("Segoe UI", 15.75F, FontStyle.Regular, GraphicsUnit.Point, 204);
             dynamicWeighing.Location = new Point(12, 123);
             dynamicWeighing.Name = "dynamicWeighing";
