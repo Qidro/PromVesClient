@@ -398,6 +398,10 @@ namespace PromVesClient
                         // Уведомляем сервер о начале захвата. Ошибка связи не должна
                         // отменять локальное начало операции взвешивания.
                         await TrySendCaptureCommandAsync("StartCapture");
+                        if (_currentUserService.Recognition)
+                        {
+                            await TrySendCaptureCommandAsync("StartRecognitionWagon");
+                        }
                     }
 
                     btnWeighing.Text = "Закончить взвешивание";
@@ -557,7 +561,7 @@ namespace PromVesClient
             return false;
         }
 
-        // Отправляет завершающую команду камеры (EndCapture) в фоне и закрывает канал команд.
+        // Отправляет завершающую команду камеры (EndCapture\StopRecognitionWagon) в фоне и закрывает канал команд.
         // Вызывается БЕЗ await при окончании взвешивания, поэтому не задерживает
         // ни интерфейс, ни другие процессы: даже если порт 5005 отвалился,
         // пользователь сразу видит завершённое взвешивание.
@@ -1055,7 +1059,7 @@ namespace PromVesClient
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             });
-
+            InvokeOnUiThread(() => lblConnectScale.BackColor = Color.Red);
             try
             {
                 //переподключение к серверу
