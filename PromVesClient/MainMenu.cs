@@ -100,6 +100,13 @@ namespace PromVesClient
 
             form.ShowDialog();
         }
+
+        private void настройкаTCPIPToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            var form = _serviceProvider.GetRequiredService<SettingTCPForm>();
+
+            form.ShowDialog();
+        }
     }
 
 }

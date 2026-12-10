@@ -1,8 +1,10 @@
 ﻿using Microsoft.Extensions.Logging;
+using PromVesClient.Service;
 using PromVesClient.Service.StaticWeighingService;
 using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 
@@ -14,6 +16,7 @@ namespace PromVesClient.Service.TcpService
         private NetworkStream? _stream;
         private CancellationTokenSource? _cts;
         private readonly ILogger<TcpService> _logger;
+        private readonly IIPConnectConfigService _ipConnectConfigService;
 
         //DI
         private readonly CurrentUserService _currentUserService;
@@ -23,9 +26,12 @@ namespace PromVesClient.Service.TcpService
         public CancellationToken Token =>
     _cts?.Token ?? CancellationToken.None;
 
-        public TcpService(ILogger<TcpService> logger)
+        public TcpService(
+            ILogger<TcpService> logger,
+            IIPConnectConfigService ipConnectConfigService)
         {
             _logger = logger;
+            _ipConnectConfigService = ipConnectConfigService;
         }
 
         // Устанавливает TCP-соединение, создаёт токен отмены и запускает приём сообщений.
@@ -100,18 +106,43 @@ namespace PromVesClient.Service.TcpService
             }
         }
 
-        // Находит первый доступный IPv4-адрес компьютера для подключения к серверу.
+        // Возвращает IPv4-адрес из конфигурации или находит первый доступный адрес компьютера.
         public async Task<IPAddress> GetLocalIPAddressAsync()
         {
-            var host = Dns.GetHostEntry(Dns.GetHostName());
-
-            foreach (IPAddress ip in host.AddressList)
+            IPAddress? configuredAddress = await _ipConnectConfigService.LoadIpAddressAsync();
+            if (configuredAddress is not null)
             {
-                if (ip.AddressFamily == AddressFamily.InterNetwork)
-                    return ip;
+                return configuredAddress;
             }
 
-            throw new Exception("Локальный IPv4 адрес не найден.");
+            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (ni.OperationalStatus != OperationalStatus.Up)
+                    continue;
+
+                if (ni.NetworkInterfaceType != NetworkInterfaceType.Wireless80211 &&
+                    ni.NetworkInterfaceType != NetworkInterfaceType.Ethernet)
+                    continue;
+
+                var properties = ni.GetIPProperties();
+
+                // Проверяем наличие шлюза по умолчанию
+                if (!properties.GatewayAddresses.Any(g =>
+                    g.Address.AddressFamily == AddressFamily.InterNetwork &&
+                    !g.Address.Equals(IPAddress.Any)))
+                    continue;
+
+                foreach (var address in properties.UnicastAddresses)
+                {
+                    if (address.Address.AddressFamily == AddressFamily.InterNetwork &&
+                        !IPAddress.IsLoopback(address.Address))
+                    {
+                        return address.Address;
+                    }
+                }
+            }
+
+            throw new Exception("Основной локальный IPv4 адрес не найден.");
         }
         // Отменяет чтение и освобождает ресурсы TCP-соединения.
         public async Task DisconnectAsync()

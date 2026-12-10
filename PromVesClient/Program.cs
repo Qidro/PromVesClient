@@ -60,6 +60,7 @@ namespace PromVesClient
             services.AddTransient<PMCalibrationForm>();
             services.AddTransient<MediaWeighingForm>();
             services.AddTransient<DynamicWeighing>();
+            services.AddTransient<SettingTCPForm>();
             //регистрация сервисов
             services.AddScoped<UserService>();
             services.AddScoped<HashPasswordService>();
@@ -82,6 +83,7 @@ namespace PromVesClient
             services.AddSingleton<GeneralConfiguratorService>();
             services.AddSingleton<DynamicConfigurationService>();
             services.AddSingleton<ConfigService>();
+            services.AddSingleton<IIPConnectConfigService, IPConnectConfigService>();
             services.AddSingleton<PromVesServerService>();
             services.AddSingleton<CalibrationService>();
             //регистрация одного экземпляра, чтобы все формы работали именно с ним

@@ -42,6 +42,7 @@
             справочникВагоновToolStripMenuItem = new ToolStripMenuItem();
             PMCalibrationToolStripMenuItem = new ToolStripMenuItem();
             label1 = new Label();
+            настройкаTCPIPToolStripMenuItem = new ToolStripMenuItem();
             menuStrip1.SuspendLayout();
             SuspendLayout();
             // 
@@ -111,7 +112,7 @@
             // 
             // ServiceToolStrip
             // 
-            ServiceToolStrip.DropDownItems.AddRange(new ToolStripItem[] { ComSetitem, отчетыToolStripMenuItem, справочникВагоновToolStripMenuItem, PMCalibrationToolStripMenuItem });
+            ServiceToolStrip.DropDownItems.AddRange(new ToolStripItem[] { ComSetitem, отчетыToolStripMenuItem, справочникВагоновToolStripMenuItem, PMCalibrationToolStripMenuItem, настройкаTCPIPToolStripMenuItem });
             ServiceToolStrip.Name = "ServiceToolStrip";
             ServiceToolStrip.Size = new Size(59, 20);
             ServiceToolStrip.Text = "Сервис";
@@ -154,6 +155,13 @@
             label1.Text = "label1";
             label1.Visible = false;
             // 
+            // настройкаTCPIPToolStripMenuItem
+            // 
+            настройкаTCPIPToolStripMenuItem.Name = "настройкаTCPIPToolStripMenuItem";
+            настройкаTCPIPToolStripMenuItem.Size = new Size(195, 22);
+            настройкаTCPIPToolStripMenuItem.Text = "Настройка TCP/IP";
+            настройкаTCPIPToolStripMenuItem.Click += настройкаTCPIPToolStripMenuItem_Click;
+            // 
             // MainMenu
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
@@ -192,5 +200,6 @@
         private ToolStripMenuItem отчетыToolStripMenuItem;
         private ToolStripMenuItem справочникВагоновToolStripMenuItem;
         private ToolStripMenuItem PMCalibrationToolStripMenuItem;
+        private ToolStripMenuItem настройкаTCPIPToolStripMenuItem;
     }
 }

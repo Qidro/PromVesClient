@@ -328,19 +328,6 @@ namespace PromVesClient.Service.StaticWeighingService
             
             return images;
         }
-        //получение локального ip адреса компьютера
-        public async Task<IPAddress> GetLocalIPAddressAsync()
-        {
-            var host = Dns.GetHostEntry(Dns.GetHostName());
-
-            foreach (IPAddress ip in host.AddressList)
-            {
-                if (ip.AddressFamily == AddressFamily.InterNetwork)
-                    return ip;
-            }
-
-            throw new Exception("Локальный IPv4 адрес не найден.");
-        }
         //получение списка вагонов из справочника вагонов
         public async Task<ServiceResult<List<ReferenceDataDto>>> GetWagonInfoAsync()
         {
