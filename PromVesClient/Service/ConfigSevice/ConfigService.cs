@@ -280,6 +280,10 @@ namespace PromVesClient.Service.ConfigSevice
                 {
                     return ServiceResult<int>.Ok(6);
                 }
+                else if (protocolName == "DigitalSensor")
+                {
+                    return ServiceResult<int>.Ok(4);
+                }
                 else
                 {
                     _serverSettingsPath = @"C:\PromVesNew\PromVesServer\Configuration\ConfigPort.json";
