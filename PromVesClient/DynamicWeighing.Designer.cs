@@ -43,7 +43,7 @@
             Cargo = new DataGridViewTextBoxColumn();
             Consignee = new DataGridViewTextBoxColumn();
             Shipper = new DataGridViewTextBoxColumn();
-            button1 = new Button();
+            btnSaveDynamicWeighing = new Button();
             ((System.ComponentModel.ISupportInitialize)dataDynamicTable).BeginInit();
             SuspendLayout();
             // 
@@ -71,6 +71,7 @@
             // 
             // dataDynamicTable
             // 
+            dataDynamicTable.AllowUserToAddRows = false;
             dataDynamicTable.AllowUserToOrderColumns = true;
             dataDynamicTable.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dataDynamicTable.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
@@ -142,22 +143,23 @@
             Shipper.HeaderText = "Грузоотправитель";
             Shipper.Name = "Shipper";
             // 
-            // button1
+            // btnSaveDynamicWeighing
             // 
-            button1.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            button1.Location = new Point(288, 530);
-            button1.Name = "button1";
-            button1.Size = new Size(275, 43);
-            button1.TabIndex = 26;
-            button1.Text = "Сохранить взвешивание";
-            button1.UseVisualStyleBackColor = true;
+            btnSaveDynamicWeighing.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 204);
+            btnSaveDynamicWeighing.Location = new Point(288, 530);
+            btnSaveDynamicWeighing.Name = "btnSaveDynamicWeighing";
+            btnSaveDynamicWeighing.Size = new Size(275, 43);
+            btnSaveDynamicWeighing.TabIndex = 26;
+            btnSaveDynamicWeighing.Text = "Сохранить взвешивание";
+            btnSaveDynamicWeighing.UseVisualStyleBackColor = true;
+            btnSaveDynamicWeighing.Click += btnSaveDynamicWeighing_Click;
             // 
             // DynamicWeighing
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1339, 663);
-            Controls.Add(button1);
+            Controls.Add(btnSaveDynamicWeighing);
             Controls.Add(dataDynamicTable);
             Controls.Add(lblConnectServer);
             Controls.Add(btnWeighing);
@@ -175,7 +177,7 @@
         private Button btnWeighing;
         private Label lblConnectServer;
         private DataGridView dataDynamicTable;
-        private Button button1;
+        private Button btnSaveDynamicWeighing;
         private DataGridViewComboBoxColumn VagonNumber;
         private DataGridViewTextBoxColumn TotalWeightColumn;
         private DataGridViewComboBoxColumn TypeWeighing;

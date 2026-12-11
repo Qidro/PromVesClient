@@ -7,6 +7,8 @@ using System.Windows.Forms;
 using Microsoft.Extensions.Logging;
 using PromVesClient.DTO;
 using PromVesClient.Models;
+using PromVesClient.Service;
+using PromVesClient.Service.StaticWeighingService;
 using PromVesClient.Services;
 using PromVesClient.Service.TcpService;
 
@@ -19,9 +21,18 @@ namespace PromVesClient
 
         private readonly ILogger<DynamicWeighing> _logger;
         private readonly ReceiptPrintSettingsService _receiptPrintSettingsService;
+        private readonly StaticWeighingService _staticWeighingService;
+        private readonly CurrentUserService _currentUserService;
 
         // Время начала результатов, которые уже были обработаны в текущем сеансе.
         private readonly HashSet<DateTime> _knownResultStartTimes = new();
+
+        // Результаты сервера сохраняются отдельно от таблицы для передачи весов датчиков при сохранении.
+        private readonly List<RailcarWeightResultDto> _weighingResults = new();
+
+        // Текст номера вагона хранится отдельно, потому что ComboBox не принимает
+        // значения, которых нет в его Items.
+        private readonly Dictionary<int, string> _vagonNumberTexts = new();
 
         // Не показывать пользователю ошибку, если соединение закрывается
         // после завершения динамического взвешивания.
@@ -57,14 +68,20 @@ namespace PromVesClient
         public DynamicWeighing(
             TcpService tcpService,
             ILogger<DynamicWeighing> logger,
-            ReceiptPrintSettingsService receiptPrintSettingsService)
+            ReceiptPrintSettingsService receiptPrintSettingsService,
+            StaticWeighingService staticWeighingService,
+            CurrentUserService currentUserService)
         {
             _tcpService = tcpService;
             _logger = logger;
             _receiptPrintSettingsService = receiptPrintSettingsService;
+            _staticWeighingService = staticWeighingService;
+            _currentUserService = currentUserService;
             InitializeComponent();
             dataDynamicTable.EditingControlShowing += dataGridViewReceipts_EditingControlShowing;
             dataDynamicTable.CellValidating += dataGridViewReceipts_CellValidating;
+            dataDynamicTable.CellPainting += dataDynamicTable_CellPainting;
+            dataDynamicTable.DataError += dataDynamicTable_DataError;
 
             _tcpService.MessageReceived += OnMessageReceived;
             _tcpService.ConnectionError += OnConnectionError;
@@ -77,6 +94,92 @@ namespace PromVesClient
         private void dataGridViewReceipts_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
 
+        }
+
+        // Разрешает ввод произвольного текста в ComboBox номера вагона.
+        private void dataGridViewReceipts_EditingControlShowing(
+            object sender,
+            DataGridViewEditingControlShowingEventArgs e)
+        {
+            if (dataDynamicTable.CurrentCell?.OwningColumn.Name == "VagonNumber"
+                && e.Control is ComboBox combo)
+            {
+                combo.DropDownStyle = ComboBoxStyle.DropDown;
+                combo.Text = _vagonNumberTexts.TryGetValue(dataDynamicTable.CurrentCell.RowIndex, out string? savedValue)
+                    ? savedValue
+                    : Convert.ToString(dataDynamicTable.CurrentCell.Value) ?? string.Empty;
+
+                // EditingControl переиспользуется таблицей, поэтому не допускаем
+                // повторной подписки на событие изменения текста.
+                combo.TextChanged -= VagonNumberCombo_TextChanged;
+                combo.TextChanged += VagonNumberCombo_TextChanged;
+            }
+        }
+
+        // Сохраняет текст сразу при вводе, не дожидаясь переключения на другой элемент.
+        private void VagonNumberCombo_TextChanged(object? sender, EventArgs e)
+        {
+            if (sender is not ComboBox combo
+                || dataDynamicTable.CurrentCell?.OwningColumn.Name != "VagonNumber")
+            {
+                return;
+            }
+
+            _vagonNumberTexts[dataDynamicTable.CurrentCell.RowIndex] = combo.Text;
+        }
+
+        // Сохраняет введённый текст в значении ячейки, не добавляя его в Items ComboBox.
+        private void dataGridViewReceipts_CellValidating(
+            object sender,
+            DataGridViewCellValidatingEventArgs e)
+        {
+            if (e.RowIndex < 0
+                || e.ColumnIndex < 0
+                || dataDynamicTable.Columns[e.ColumnIndex].Name != "VagonNumber")
+            {
+                return;
+            }
+
+            string value = Convert.ToString(e.FormattedValue) ?? string.Empty;
+            _vagonNumberTexts[e.RowIndex] = value;
+            dataDynamicTable.Rows[e.RowIndex].Cells[e.ColumnIndex].Value = value;
+        }
+
+        // Отображает значение ячейки как обычный текст, даже если его нет в Items ComboBox.
+        private void dataDynamicTable_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0
+                || e.ColumnIndex < 0
+                || dataDynamicTable.Columns[e.ColumnIndex].Name != "VagonNumber")
+            {
+                return;
+            }
+
+            // Сохраняем стандартную рамку и кнопку ComboBox, заменяя только его содержимое.
+            e.Paint(
+                e.CellBounds,
+                DataGridViewPaintParts.All & ~DataGridViewPaintParts.ContentForeground);
+            string value = _vagonNumberTexts.TryGetValue(e.RowIndex, out string? savedValue)
+                ? savedValue
+                : Convert.ToString(e.Value) ?? string.Empty;
+            TextRenderer.DrawText(
+                e.Graphics,
+                value,
+                dataDynamicTable.Font,
+                e.CellBounds,
+                dataDynamicTable.ForeColor,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            e.Handled = true;
+        }
+
+        // DataGridViewComboBoxCell считает неизвестный текст ошибкой, поэтому ошибку подавляем.
+        private void dataDynamicTable_DataError(object? sender, DataGridViewDataErrorEventArgs e)
+        {
+            if (e.ColumnIndex >= 0
+                && dataDynamicTable.Columns[e.ColumnIndex].Name == "VagonNumber")
+            {
+                e.ThrowException = false;
+            }
         }
 
         private async void DynamicWeighing_Load(object sender, EventArgs e)
@@ -112,37 +215,6 @@ namespace PromVesClient
             // Номер вагона нужен в таблице всегда, независимо от настройки квитанции.
             dataDynamicTable.Columns["VagonNumber"].Visible = true;
         }
-        private void dataGridViewReceipts_EditingControlShowing( object sender, DataGridViewEditingControlShowingEventArgs e)
-        {
-            if (dataDynamicTable.CurrentCell.OwningColumn.Name == "VagonNumber")
-            {
-                if (e.Control is ComboBox combo)
-                {
-                    combo.DropDownStyle = ComboBoxStyle.DropDown;
-                }
-            }
-        }
-        private void dataGridViewReceipts_CellValidating(
-    object sender,
-    DataGridViewCellValidatingEventArgs e)
-        {
-            if (e.RowIndex < 0 || e.ColumnIndex < 0)
-                return;
-
-            if (dataDynamicTable.Columns[e.ColumnIndex].Name == "VagonNumber")
-            {
-                string value = Convert.ToString(e.FormattedValue);
-
-                if (!string.IsNullOrWhiteSpace(value))
-                {
-                    var cell = (DataGridViewComboBoxCell)
-                        dataDynamicTable.Rows[e.RowIndex].Cells[e.ColumnIndex];
-
-                    if (!cell.Items.Contains(value))
-                        cell.Items.Add(value);
-                }
-            }
-        }
         private async void btnWeighing_Click(object sender, EventArgs e)
         {
             // Первое нажатие запускает взвешивание и подключается к порту 5004.
@@ -152,6 +224,9 @@ namespace PromVesClient
                 {
                     // При новом подключении начинаем отслеживание списка заново.
                     _knownResultStartTimes.Clear();
+                    _weighingResults.Clear();
+                    _vagonNumberTexts.Clear();
+                    dataDynamicTable.Rows.Clear();
                     _isFinishingWeighing = false;
                     await _tcpService.ConnectAsync(5004);
                     _isWeighingActive = true;
@@ -185,7 +260,7 @@ namespace PromVesClient
         // Обрабатывает сообщение сервера и добавляет результат в таблицу.
         private void OnMessageReceived(string message)
         {
-            _logger.LogInformation("Получено сообщение от сервера."+ message);
+            _logger.LogInformation("Получено сообщение от сервера." + message);
 
             // Ответ Pong подтверждает, что сервер получил Ping и продолжает работать.
             if (string.Equals(message.Trim(), "Pong", StringComparison.OrdinalIgnoreCase))
@@ -217,14 +292,19 @@ namespace PromVesClient
                     continue;
                 }
 
-                dataDynamicTable.Rows.Add(
-                    result.StartTime.ToString("dd.MM.yyyy HH:mm:ss"),
-                    result.EndTime.ToString("dd.MM.yyyy HH:mm:ss"),
-                    FormatWeight(result.TotalWeight));
+                int rowIndex = dataDynamicTable.Rows.Add();
+                DataGridViewRow row = dataDynamicTable.Rows[rowIndex];
+                row.Tag = result;
+                row.Cells["StartTimeColumn"].Value =
+                    result.StartTime.ToString("dd.MM.yyyy HH:mm:ss");
+                row.Cells["EndTimeColumn"].Value =
+                    result.EndTime.ToString("dd.MM.yyyy HH:mm:ss");
+                row.Cells["TotalWeightColumn"].Value = FormatWeight(result.TotalWeight);
 
                 // Запоминаем время сразу после добавления, чтобы повтор этого
                 // результата в следующем сообщении не создал дубликат.
                 _knownResultStartTimes.Add(result.StartTime);
+                _weighingResults.Add(result);
             }
         }
 
@@ -473,6 +553,211 @@ namespace PromVesClient
             _tcpService.MessageReceived -= OnMessageReceived;
             _tcpService.ConnectionError -= OnConnectionError;
             await _tcpService.DisconnectAsync();
+        }
+
+        private async void btnSaveDynamicWeighing_Click(object sender, EventArgs e)
+        {
+            // Блокируем повторное нажатие, пока текущая операция сохранения не завершена.
+            btnSaveDynamicWeighing.Enabled = false;
+
+            try
+            {
+                // Завершаем редактирование ComboBox до чтения значений таблицы.
+                dataDynamicTable.EndEdit();
+                int savedRows = 0;
+                string operatorName = _currentUserService.CurrentUser?.Name ?? "Неизвестный пользователь";
+                // Один идентификатор используется всеми взвешиваниями текущей таблицы.
+                Guid receiptId = Guid.NewGuid();
+                var weighings = new List<WeighingDto>();
+
+                // Сначала проверяем и преобразуем все строки, не создавая частичную квитанцию.
+                foreach (DataGridViewRow row in dataDynamicTable.Rows)
+                {
+                    if (row.IsNewRow)
+                    {
+                        continue;
+                    }
+
+                    string vagonNumber = GetVagonNumberText(row);
+                    string typeWeighing = GetCellText(row, "TypeWeighing");
+                    string totalWeightText = GetCellText(row, "TotalWeightColumn");
+
+                    if (vagonNumber.Length != 8)
+                    {
+                        MessageBox.Show(
+                            "Перед сохранением введите корректный номер вагона в каждой строке.",
+                            "Предупреждение",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    if (typeWeighing != "Тара" && typeWeighing != "Брутто")
+                    {
+                        MessageBox.Show(
+                            "Для каждой строки выберите тип взвешивания.",
+                            "Предупреждение",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    if (!decimal.TryParse(
+                            totalWeightText.Replace(',', '.'),
+                            NumberStyles.Number,
+                            CultureInfo.InvariantCulture,
+                            out decimal totalWeight))
+                    {
+                        MessageBox.Show(
+                            "Введите корректный общий вес в каждой строке.",
+                            "Предупреждение",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    decimal tareWeight = typeWeighing == "Тара" ? totalWeight : 0;
+                    decimal grossWeight = typeWeighing == "Брутто" ? totalWeight : 0;
+                    DateTime? invoiceDateTime = ParseNullableDateTime(row, "InvoiceDateTime");
+                    decimal? invoiceWeighing = ParseNullableDecimal(row, "InvoiceWeighing");
+                    RailcarWeightResultDto? weighingResult = row.Tag as RailcarWeightResultDto;
+
+                    // Данные строки сохраняются с общим идентификатором квитанции.
+                    weighings.Add(new WeighingDto
+                    {
+                        Platform1Left = GetSensorWeight(weighingResult, 0),
+                        Platform1Right = GetSensorWeight(weighingResult, 1),
+                        Platform2Left = GetSensorWeight(weighingResult, 2),
+                        Platform2Right = GetSensorWeight(weighingResult, 3),
+                        VagonNumber = vagonNumber,
+                        TareWeight = tareWeight,
+                        GrossWeight = grossWeight,
+                        TypeWeighing = typeWeighing,
+                        Shipper = GetCellText(row, "Shipper"),
+                        Сonsignee = GetCellText(row, "Consignee"),
+                        Сargo = GetCellText(row, "Cargo"),
+                        InvoiceNumber = GetCellText(row, "InvoiceNumber"),
+                        InvoiceDataTime = invoiceDateTime,
+                        InvoiceWeighing = invoiceWeighing,
+                        IdReceipt = receiptId
+                    });
+                }
+
+                // Без строк нет смысла создавать пустую квитанцию.
+                if (weighings.Count == 0)
+                {
+                    MessageBox.Show(
+                        "В таблице нет данных для сохранения.",
+                        "Предупреждение",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
+
+                // Одна квитанция объединяет все строки, сохранённые одним нажатием кнопки.
+                var receiptResult = await _staticWeighingService.saveReceiptAsync(
+                    receiptId,
+                    "Динамическое взвешивание",
+                    operatorName);
+
+                if (!receiptResult.Success)
+                {
+                    MessageBox.Show(
+                        $"Квитанция не была создана: {receiptResult.Message}",
+                        "Ошибка сохранения",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                    return;
+                }
+
+                // Сохраняем подготовленные строки последовательно, чтобы не использовать один DbContext параллельно.
+                foreach (WeighingDto weighing in weighings)
+                {
+                    var weighingResult = await _staticWeighingService.saveWeighingAsync(weighing);
+
+                    if (!weighingResult.Success)
+                    {
+                        MessageBox.Show(
+                            $"Данные строки не сохранены: {weighingResult.Message}",
+                            "Ошибка сохранения",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error);
+                        return;
+                    }
+
+                    savedRows++;
+                }
+
+                MessageBox.Show(
+                    $"Сохранено строк: {savedRows}.",
+                    "Данные сохранены",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+            finally
+            {
+                // Разрешаем повторное сохранение после успешного завершения или ошибки.
+                btnSaveDynamicWeighing.Enabled = true;
+            }
+        }
+
+        // Возвращает текст ячейки без риска получить null.
+        private static string GetCellText(DataGridViewRow row, string columnName)
+        {
+            return Convert.ToString(row.Cells[columnName].Value)?.Trim() ?? string.Empty;
+        }
+
+        // Возвращает сохранённый текст номера вагона, не обращаясь к Items ComboBox.
+        private string GetVagonNumberText(DataGridViewRow row)
+        {
+            return _vagonNumberTexts.TryGetValue(row.Index, out string? value)
+                ? value.Trim()
+                : GetCellText(row, "VagonNumber");
+        }
+
+        // Преобразует необязательное значение веса из ячейки таблицы;
+        // пустое или некорректное значение возвращает как null.
+        private static decimal? ParseNullableDecimal(DataGridViewRow row, string columnName)
+        {
+            string value = GetCellText(row, columnName);
+            return decimal.TryParse(
+                value.Replace(',', '.'),
+                NumberStyles.Number,
+                CultureInfo.InvariantCulture,
+                out decimal result)
+                ? result
+                : null;
+        }
+
+        // Преобразует необязательную дату накладной из ячейки таблицы;
+        // пустое или некорректное значение возвращает как null.
+        private static DateTime? ParseNullableDateTime(DataGridViewRow row, string columnName)
+        {
+            string value = GetCellText(row, columnName);
+            return DateTime.TryParse(value, CultureInfo.CurrentCulture, DateTimeStyles.None, out DateTime result)
+                ? result
+                : null;
+        }
+
+        // Возвращает вес датчика по его позиции в списке SensorWeights.
+        // Если датчика нет, для него используется нулевой вес.
+        private static decimal GetSensorWeight(RailcarWeightResultDto? result, int sensorIndex)
+        {
+            if (result == null)
+            {
+                return 0;
+            }
+
+            int currentIndex = 0;
+            foreach (decimal sensorWeight in result.SensorWeights.Values)
+            {
+                if (currentIndex++ == sensorIndex)
+                {
+                    return sensorWeight;
+                }
+            }
+
+            return 0;
         }
     }
 }

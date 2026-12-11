@@ -11,10 +11,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="appinfo.json" />
     <None Remove="Templates\CardTemplate.xlsx" />
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="appinfo.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <Content Include="Resources\Promves.ico" />
     <Content Include="Templates\CardTemplate.xlsx">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -84,9 +88,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="appinfo.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
     <None Update="Configuration\ReceiptPrintSettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
