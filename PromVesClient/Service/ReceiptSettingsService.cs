@@ -74,6 +74,51 @@ namespace PromVesClient.Services
             }
         }
 
+        // Асинхронно загружает настройки отображения колонок из JSON-файла.
+        public async Task<ServiceResult<ReceiptPrintSettings>> LoadAsync()
+        {
+            try
+            {
+                if (!Directory.Exists(_settingsDirectory))
+                {
+                    Directory.CreateDirectory(_settingsDirectory);
+                    _logger.LogInformation("Создан каталог настроек {Directory}", _settingsDirectory);
+                }
+
+                if (!File.Exists(_settingsPath))
+                {
+                    _logger.LogInformation("Файл настроек не найден. Создаются настройки по умолчанию.");
+
+                    var defaultSettings = new ReceiptPrintSettings();
+                    var saveResult = Save(defaultSettings);
+
+                    if (!saveResult.Success)
+                    {
+                        return ServiceResult<ReceiptPrintSettings>.Fail(saveResult.Message);
+                    }
+
+                    return ServiceResult<ReceiptPrintSettings>.Ok(defaultSettings);
+                }
+
+                // Чтение файла не блокирует UI-поток формы во время открытия окна.
+                var json = await File.ReadAllTextAsync(_settingsPath);
+                var settings = JsonSerializer.Deserialize<ReceiptPrintSettings>(json);
+
+                if (settings == null)
+                {
+                    _logger.LogWarning("Не удалось десериализовать ReceiptPrintSettings.json");
+                    return ServiceResult<ReceiptPrintSettings>.Fail("Файл настроек поврежден.");
+                }
+
+                return ServiceResult<ReceiptPrintSettings>.Ok(settings);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Ошибка асинхронной загрузки настроек печати.");
+                return ServiceResult<ReceiptPrintSettings>.Fail("Ошибка загрузки настроек.");
+            }
+        }
+
         // Метод сохранения настроек в json-файл
         public ServiceResult Save(ReceiptPrintSettings settings)
         {

@@ -143,6 +143,7 @@ namespace PromVesClient
                     "Ошибка",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
+                    await Task.Delay(5000);
                 }
             }
         }

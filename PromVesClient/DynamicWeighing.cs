@@ -6,6 +6,8 @@ using System.Text.Json;
 using System.Windows.Forms;
 using Microsoft.Extensions.Logging;
 using PromVesClient.DTO;
+using PromVesClient.Models;
+using PromVesClient.Services;
 using PromVesClient.Service.TcpService;
 
 namespace PromVesClient
@@ -16,6 +18,7 @@ namespace PromVesClient
         private readonly TcpService _tcpService;
 
         private readonly ILogger<DynamicWeighing> _logger;
+        private readonly ReceiptPrintSettingsService _receiptPrintSettingsService;
 
         // Время начала результатов, которые уже были обработаны в текущем сеансе.
         private readonly HashSet<DateTime> _knownResultStartTimes = new();
@@ -51,13 +54,17 @@ namespace PromVesClient
         };
 
         // Инициализирует форму и подписывает её на события TCP-сервиса.
-        public DynamicWeighing(TcpService tcpService, ILogger<DynamicWeighing> logger)
+        public DynamicWeighing(
+            TcpService tcpService,
+            ILogger<DynamicWeighing> logger,
+            ReceiptPrintSettingsService receiptPrintSettingsService)
         {
             _tcpService = tcpService;
             _logger = logger;
+            _receiptPrintSettingsService = receiptPrintSettingsService;
             InitializeComponent();
-            dataGridViewReceipts.EditingControlShowing += dataGridViewReceipts_EditingControlShowing;
-            dataGridViewReceipts.CellValidating += dataGridViewReceipts_CellValidating;
+            dataDynamicTable.EditingControlShowing += dataGridViewReceipts_EditingControlShowing;
+            dataDynamicTable.CellValidating += dataGridViewReceipts_CellValidating;
 
             _tcpService.MessageReceived += OnMessageReceived;
             _tcpService.ConnectionError += OnConnectionError;
@@ -72,13 +79,42 @@ namespace PromVesClient
 
         }
 
-        private void DynamicWeighing_Load(object sender, EventArgs e)
+        private async void DynamicWeighing_Load(object sender, EventArgs e)
         {
+            await ApplyColumnVisibilityAsync();
+        }
 
+        // Загружает настройки отображения после создания таблицы и формы.
+        private async Task ApplyColumnVisibilityAsync()
+        {
+            var settingsResult = await _receiptPrintSettingsService.LoadAsync();
+
+            if (!settingsResult.Success || settingsResult.Data == null)
+            {
+                _logger.LogWarning(
+                    "Настройки отображения колонок не применены: {Message}",
+                    settingsResult.Message);
+                return;
+            }
+
+            // Изменяется только Visible у совпадающих колонок — новые колонки не создаются.
+            foreach (var setting in typeof(ReceiptPrintSettings).GetProperties())
+            {
+                if (!dataDynamicTable.Columns.Contains(setting.Name))
+                {
+                    continue;
+                }
+
+                dataDynamicTable.Columns[setting.Name].Visible =
+                    (bool)setting.GetValue(settingsResult.Data)!;
+            }
+
+            // Номер вагона нужен в таблице всегда, независимо от настройки квитанции.
+            dataDynamicTable.Columns["VagonNumber"].Visible = true;
         }
         private void dataGridViewReceipts_EditingControlShowing( object sender, DataGridViewEditingControlShowingEventArgs e)
         {
-            if (dataGridViewReceipts.CurrentCell.OwningColumn.Name == "VagonNumber")
+            if (dataDynamicTable.CurrentCell.OwningColumn.Name == "VagonNumber")
             {
                 if (e.Control is ComboBox combo)
                 {
@@ -93,14 +129,14 @@ namespace PromVesClient
             if (e.RowIndex < 0 || e.ColumnIndex < 0)
                 return;
 
-            if (dataGridViewReceipts.Columns[e.ColumnIndex].Name == "VagonNumber")
+            if (dataDynamicTable.Columns[e.ColumnIndex].Name == "VagonNumber")
             {
                 string value = Convert.ToString(e.FormattedValue);
 
                 if (!string.IsNullOrWhiteSpace(value))
                 {
                     var cell = (DataGridViewComboBoxCell)
-                        dataGridViewReceipts.Rows[e.RowIndex].Cells[e.ColumnIndex];
+                        dataDynamicTable.Rows[e.RowIndex].Cells[e.ColumnIndex];
 
                     if (!cell.Items.Contains(value))
                         cell.Items.Add(value);
@@ -181,7 +217,7 @@ namespace PromVesClient
                     continue;
                 }
 
-                dataGridViewReceipts.Rows.Add(
+                dataDynamicTable.Rows.Add(
                     result.StartTime.ToString("dd.MM.yyyy HH:mm:ss"),
                     result.EndTime.ToString("dd.MM.yyyy HH:mm:ss"),
                     FormatWeight(result.TotalWeight));
@@ -328,7 +364,7 @@ namespace PromVesClient
         // Проверяет, был ли результат с таким временем начала уже добавлен в таблицу.
         private bool IsResultAlreadyAdded(DateTime startTime)
         {
-            foreach (DataGridViewRow row in dataGridViewReceipts.Rows)
+            foreach (DataGridViewRow row in dataDynamicTable.Rows)
             {
                 if (row.IsNewRow || row.Cells[0].Value is null)
                 {

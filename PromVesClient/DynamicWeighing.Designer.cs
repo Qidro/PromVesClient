@@ -31,13 +31,20 @@
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(DynamicWeighing));
             btnWeighing = new Button();
             lblConnectServer = new Label();
-            dataGridViewReceipts = new DataGridView();
-            button1 = new Button();
+            dataDynamicTable = new DataGridView();
             VagonNumber = new DataGridViewComboBoxColumn();
+            TotalWeightColumn = new DataGridViewTextBoxColumn();
+            TypeWeighing = new DataGridViewComboBoxColumn();
             StartTimeColumn = new DataGridViewTextBoxColumn();
             EndTimeColumn = new DataGridViewTextBoxColumn();
-            TotalWeightColumn = new DataGridViewTextBoxColumn();
-            ((System.ComponentModel.ISupportInitialize)dataGridViewReceipts).BeginInit();
+            InvoiceWeighing = new DataGridViewTextBoxColumn();
+            InvoiceDateTime = new DataGridViewTextBoxColumn();
+            InvoiceNumber = new DataGridViewTextBoxColumn();
+            Cargo = new DataGridViewTextBoxColumn();
+            Consignee = new DataGridViewTextBoxColumn();
+            Shipper = new DataGridViewTextBoxColumn();
+            button1 = new Button();
+            ((System.ComponentModel.ISupportInitialize)dataDynamicTable).BeginInit();
             SuspendLayout();
             // 
             // btnWeighing
@@ -45,7 +52,7 @@
             btnWeighing.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 204);
             btnWeighing.Location = new Point(288, 12);
             btnWeighing.Name = "btnWeighing";
-            btnWeighing.Size = new Size(248, 43);
+            btnWeighing.Size = new Size(275, 43);
             btnWeighing.TabIndex = 24;
             btnWeighing.Text = "Начать взвешивание";
             btnWeighing.UseVisualStyleBackColor = true;
@@ -62,27 +69,17 @@
             lblConnectServer.TabIndex = 27;
             lblConnectServer.Text = "Соединение с сервером";
             // 
-            // dataGridViewReceipts
+            // dataDynamicTable
             // 
-            dataGridViewReceipts.AllowUserToOrderColumns = true;
-            dataGridViewReceipts.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dataGridViewReceipts.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridViewReceipts.Columns.AddRange(new DataGridViewColumn[] { VagonNumber, StartTimeColumn, EndTimeColumn, TotalWeightColumn });
-            dataGridViewReceipts.Location = new Point(28, 70);
-            dataGridViewReceipts.Name = "dataGridViewReceipts";
-            dataGridViewReceipts.Size = new Size(1041, 419);
-            dataGridViewReceipts.TabIndex = 25;
-            dataGridViewReceipts.CellContentClick += dataGridViewReceipts_CellContentClick;
-            // 
-            // button1
-            // 
-            button1.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            button1.Location = new Point(288, 495);
-            button1.Name = "button1";
-            button1.Size = new Size(248, 43);
-            button1.TabIndex = 26;
-            button1.Text = "Сохранить взвешивание";
-            button1.UseVisualStyleBackColor = true;
+            dataDynamicTable.AllowUserToOrderColumns = true;
+            dataDynamicTable.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dataDynamicTable.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dataDynamicTable.Columns.AddRange(new DataGridViewColumn[] { VagonNumber, TotalWeightColumn, TypeWeighing, StartTimeColumn, EndTimeColumn, InvoiceWeighing, InvoiceDateTime, InvoiceNumber, Cargo, Consignee, Shipper });
+            dataDynamicTable.Location = new Point(28, 70);
+            dataDynamicTable.Name = "dataDynamicTable";
+            dataDynamicTable.Size = new Size(1299, 454);
+            dataDynamicTable.TabIndex = 25;
+            dataDynamicTable.CellContentClick += dataGridViewReceipts_CellContentClick;
             // 
             // VagonNumber
             // 
@@ -91,35 +88,84 @@
             VagonNumber.Name = "VagonNumber";
             VagonNumber.Resizable = DataGridViewTriState.True;
             // 
+            // TotalWeightColumn
+            // 
+            TotalWeightColumn.HeaderText = "Общий вес";
+            TotalWeightColumn.Name = "TotalWeightColumn";
+            TotalWeightColumn.ReadOnly = true;
+            // 
+            // TypeWeighing
+            // 
+            TypeWeighing.HeaderText = "Тип взвешивания";
+            TypeWeighing.Items.AddRange(new object[] { "Тара", "Брутто" });
+            TypeWeighing.Name = "TypeWeighing";
+            // 
             // StartTimeColumn
             // 
             StartTimeColumn.HeaderText = "Начало";
             StartTimeColumn.Name = "StartTimeColumn";
+            StartTimeColumn.ReadOnly = true;
             // 
             // EndTimeColumn
             // 
             EndTimeColumn.HeaderText = "Окончание";
             EndTimeColumn.Name = "EndTimeColumn";
+            EndTimeColumn.ReadOnly = true;
             // 
-            // TotalWeightColumn
+            // InvoiceWeighing
             // 
-            TotalWeightColumn.HeaderText = "Общий вес";
-            TotalWeightColumn.Name = "TotalWeightColumn";
+            InvoiceWeighing.HeaderText = "Вес по накладной";
+            InvoiceWeighing.Name = "InvoiceWeighing";
+            // 
+            // InvoiceDateTime
+            // 
+            InvoiceDateTime.HeaderText = "Дата накладной";
+            InvoiceDateTime.Name = "InvoiceDateTime";
+            // 
+            // InvoiceNumber
+            // 
+            InvoiceNumber.HeaderText = "Номер накладной";
+            InvoiceNumber.Name = "InvoiceNumber";
+            // 
+            // Cargo
+            // 
+            Cargo.HeaderText = "Груз";
+            Cargo.Name = "Cargo";
+            // 
+            // Consignee
+            // 
+            Consignee.HeaderText = "Грузополучатель";
+            Consignee.Name = "Consignee";
+            // 
+            // Shipper
+            // 
+            Shipper.HeaderText = "Грузоотправитель";
+            Shipper.Name = "Shipper";
+            // 
+            // button1
+            // 
+            button1.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 204);
+            button1.Location = new Point(288, 530);
+            button1.Name = "button1";
+            button1.Size = new Size(275, 43);
+            button1.TabIndex = 26;
+            button1.Text = "Сохранить взвешивание";
+            button1.UseVisualStyleBackColor = true;
             // 
             // DynamicWeighing
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1096, 579);
+            ClientSize = new Size(1339, 663);
             Controls.Add(button1);
-            Controls.Add(dataGridViewReceipts);
+            Controls.Add(dataDynamicTable);
             Controls.Add(lblConnectServer);
             Controls.Add(btnWeighing);
             Icon = (Icon)resources.GetObject("$this.Icon");
             Name = "DynamicWeighing";
             Text = "Динамическое взвешивание";
             Load += DynamicWeighing_Load;
-            ((System.ComponentModel.ISupportInitialize)dataGridViewReceipts).EndInit();
+            ((System.ComponentModel.ISupportInitialize)dataDynamicTable).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -128,11 +174,18 @@
 
         private Button btnWeighing;
         private Label lblConnectServer;
-        private DataGridView dataGridViewReceipts;
+        private DataGridView dataDynamicTable;
         private Button button1;
         private DataGridViewComboBoxColumn VagonNumber;
+        private DataGridViewTextBoxColumn TotalWeightColumn;
+        private DataGridViewComboBoxColumn TypeWeighing;
         private DataGridViewTextBoxColumn StartTimeColumn;
         private DataGridViewTextBoxColumn EndTimeColumn;
-        private DataGridViewTextBoxColumn TotalWeightColumn;
+        private DataGridViewTextBoxColumn InvoiceWeighing;
+        private DataGridViewTextBoxColumn InvoiceDateTime;
+        private DataGridViewTextBoxColumn InvoiceNumber;
+        private DataGridViewTextBoxColumn Cargo;
+        private DataGridViewTextBoxColumn Consignee;
+        private DataGridViewTextBoxColumn Shipper;
     }
 }
