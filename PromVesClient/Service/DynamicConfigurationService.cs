@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace PromVesClient.Service
 {
 
-    // Отвечает за чтение и запись коэффициента динамического взвешивания
+    // Отвечает за чтение и запись коэффициентов динамического взвешивания.
     public class DynamicConfigurationService
     {
         private const string ConfigurationPath =
@@ -25,14 +25,14 @@ namespace PromVesClient.Service
             _logger = logger;
         }
 
-        // Загружает коэффициент из первого элемента массива DynamicSetting
-        public async Task<ServiceResult<decimal>> LoadCoefficientAsync()
+        // Загружает коэффициенты из первого элемента массива DynamicSetting.
+        public async Task<ServiceResult<DynamicSetting>> LoadCoefficientAsync()
         {
             try
             {
                 if (!File.Exists(ConfigurationPath))
                 {
-                    return ServiceResult<decimal>.Fail(
+                    return ServiceResult<DynamicSetting>.Fail(
                         $"Файл настроек не найден: {ConfigurationPath}");
                 }
 
@@ -45,35 +45,35 @@ namespace PromVesClient.Service
 
                 if (configuration?.DynamicSetting is not { Count: > 0 })
                 {
-                    return ServiceResult<decimal>.Fail(
+                    return ServiceResult<DynamicSetting>.Fail(
                         "В файле отсутствует настройка DynamicSetting.");
                 }
 
-                return ServiceResult<decimal>.Ok(
-                    configuration.DynamicSetting[0].DynamicCoefficient);
+                return ServiceResult<DynamicSetting>.Ok(
+                    configuration.DynamicSetting[0]);
             }
             catch (JsonException ex)
             {
                 _logger.LogError(ex, "Некорректный формат ConfigDynamic.json.");
-                return ServiceResult<decimal>.Fail(
+                return ServiceResult<DynamicSetting>.Fail(
                     "Файл ConfigDynamic.json имеет некорректный формат.");
             }
             catch (IOException ex)
             {
                 _logger.LogError(ex, "Ошибка чтения ConfigDynamic.json.");
-                return ServiceResult<decimal>.Fail(
+                return ServiceResult<DynamicSetting>.Fail(
                     "Не удалось прочитать ConfigDynamic.json.");
             }
             catch (UnauthorizedAccessException ex)
             {
                 _logger.LogError(ex, "Нет доступа к ConfigDynamic.json.");
-                return ServiceResult<decimal>.Fail(
+                return ServiceResult<DynamicSetting>.Fail(
                     "Нет доступа к ConfigDynamic.json.");
             }
         }
 
-        // Сохраняет коэффициент в структуру JSON, ожидаемую сервером
-        public async Task<ServiceResult> SaveCoefficientAsync(decimal coefficient)
+        // Сохраняет все коэффициенты в структуру JSON, ожидаемую сервером.
+        public async Task<ServiceResult> SaveCoefficientAsync(DynamicSetting setting)
         {
             try
             {
@@ -83,7 +83,12 @@ namespace PromVesClient.Service
                     {
                         new()
                         {
-                            DynamicCoefficient = coefficient
+                            DynamicCoefficient1 = setting.DynamicCoefficient1,
+                            DynamicCoefficient2 = setting.DynamicCoefficient2,
+                            DynamicCoefficient3 = setting.DynamicCoefficient3,
+                            DynamicCoefficient4 = setting.DynamicCoefficient4,
+                            DynamicCoefficient5 = setting.DynamicCoefficient5,
+                            DynamicCoefficient6 = setting.DynamicCoefficient6
                         }
                     }
                 };

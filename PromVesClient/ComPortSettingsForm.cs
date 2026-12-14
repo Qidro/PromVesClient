@@ -1454,7 +1454,12 @@ namespace PromVesClient
         //настройка динамического коэффициента по умолчанию
         private void button2_Click(object sender, EventArgs e)
         {
-            txtDynamicCoefficient.Text = "1";
+            txtDynamicCoefficient1.Text = "1";
+            txtDynamicCoefficient2.Text = "1";
+            txtDynamicCoefficient3.Text = "1";
+            txtDynamicCoefficient4.Text = "1";
+            txtDynamicCoefficient5.Text = "1";
+            txtDynamicCoefficient6.Text = "1";
         }
 
         private async Task LoadDynamicSettingAsync()
@@ -1463,9 +1468,18 @@ namespace PromVesClient
             var result = await _dynamicConfigurationService.LoadCoefficientAsync();
             if (result.Success)
             {
-                txtDynamicCoefficient.Text =
-                    result.Data.ToString(
-                        CultureInfo.CurrentCulture);
+                txtDynamicCoefficient1.Text = result.Data.DynamicCoefficient1
+                    .ToString(CultureInfo.CurrentCulture);
+                txtDynamicCoefficient2.Text = result.Data.DynamicCoefficient2
+                    .ToString(CultureInfo.CurrentCulture);
+                txtDynamicCoefficient3.Text = result.Data.DynamicCoefficient3
+                    .ToString(CultureInfo.CurrentCulture);
+                txtDynamicCoefficient4.Text = result.Data.DynamicCoefficient4
+                    .ToString(CultureInfo.CurrentCulture);
+                txtDynamicCoefficient5.Text = result.Data.DynamicCoefficient5
+                    .ToString(CultureInfo.CurrentCulture);
+                txtDynamicCoefficient6.Text = result.Data.DynamicCoefficient6
+                    .ToString(CultureInfo.CurrentCulture);
             }
             else
             {
@@ -1481,18 +1495,15 @@ namespace PromVesClient
         {
             // Приводим запятую к точке, чтобы ввод работал одинаково
             // при русской и английской региональной настройке Windows.
-            string coefficientText = txtDynamicCoefficient.Text
-                .Trim()
-                .Replace(',', '.');
-
-            if (!decimal.TryParse(
-                coefficientText,
-                NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-                CultureInfo.InvariantCulture,
-                out decimal dynamicCoefficient))
+            if (!TryParseDynamicCoefficient(txtDynamicCoefficient1, out decimal coefficient1)
+                || !TryParseDynamicCoefficient(txtDynamicCoefficient2, out decimal coefficient2)
+                || !TryParseDynamicCoefficient(txtDynamicCoefficient3, out decimal coefficient3)
+                || !TryParseDynamicCoefficient(txtDynamicCoefficient4, out decimal coefficient4)
+                || !TryParseDynamicCoefficient(txtDynamicCoefficient5, out decimal coefficient5)
+                    || !TryParseDynamicCoefficient(txtDynamicCoefficient6, out decimal coefficient6))
             {
                 MessageBox.Show(
-                    "Введите корректное значение динамического коэффициента.",
+                    "Введите корректные значения всех динамических коэффициентов.",
                     "Ошибка",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
@@ -1501,7 +1512,15 @@ namespace PromVesClient
 
             // Форма отвечает за ввод пользователя, а сервис — за запись JSON.
             var result = await _dynamicConfigurationService
-                .SaveCoefficientAsync(dynamicCoefficient);
+                .SaveCoefficientAsync(new DynamicSetting
+                {
+                    DynamicCoefficient1 = coefficient1,
+                    DynamicCoefficient2 = coefficient2,
+                    DynamicCoefficient3 = coefficient3,
+                    DynamicCoefficient4 = coefficient4,
+                    DynamicCoefficient5 = coefficient5,
+                    DynamicCoefficient6 = coefficient6
+                });
 
             if (!result.Success)
             {
@@ -1514,10 +1533,26 @@ namespace PromVesClient
             }
 
             MessageBox.Show(
-                "Динамический коэффициент успешно сохранен.",
+                "Динамические коэффициенты успешно сохранены.",
                 "Сохранение",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
+        }
+
+        private static bool TryParseDynamicCoefficient(TextBox textBox, out decimal coefficient)
+        {
+            string coefficientText = textBox.Text.Trim().Replace(',', '.');
+
+            return decimal.TryParse(
+                coefficientText,
+                NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture,
+                out coefficient);
+        }
+
+        private void tabPage6_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }

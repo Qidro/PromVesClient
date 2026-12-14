@@ -106,13 +106,18 @@ namespace PromVesClient.Service.TcpService
             }
         }
 
-        // Возвращает IPv4-адрес из конфигурации или находит первый доступный адрес компьютера.
+        // Возвращает IP из конфигурации только при включённом UseIP,
+        // иначе находит первый доступный адрес компьютера.
         public async Task<IPAddress> GetLocalIPAddressAsync()
         {
-            IPAddress? configuredAddress = await _ipConnectConfigService.LoadIpAddressAsync();
-            if (configuredAddress is not null)
+            bool useConfiguredIp = await _ipConnectConfigService.LoadUseIpAddressAsync();
+            if (useConfiguredIp)
             {
-                return configuredAddress;
+                IPAddress? configuredAddress = await _ipConnectConfigService.LoadIpAddressAsync();
+                if (configuredAddress is not null)
+                {
+                    return configuredAddress;
+                }
             }
 
             foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())

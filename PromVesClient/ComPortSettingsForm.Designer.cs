@@ -130,6 +130,8 @@
             IPtb1 = new TextBox();
             label30 = new Label();
             tabPage3 = new TabPage();
+            Recognitioncb = new ComboBox();
+            label73 = new Label();
             Dynamiccb = new ComboBox();
             label72 = new Label();
             cameraUsecb = new ComboBox();
@@ -214,7 +216,12 @@
             button2 = new Button();
             buttonSaveSettingDynamic = new Button();
             groupBoxDynamic = new GroupBox();
-            txtDynamicCoefficient = new TextBox();
+            txtDynamicCoefficient6 = new TextBox();
+            txtDynamicCoefficient5 = new TextBox();
+            txtDynamicCoefficient4 = new TextBox();
+            txtDynamicCoefficient3 = new TextBox();
+            txtDynamicCoefficient2 = new TextBox();
+            txtDynamicCoefficient1 = new TextBox();
             label59 = new Label();
             label60 = new Label();
             label61 = new Label();
@@ -227,8 +234,6 @@
             label68 = new Label();
             label69 = new Label();
             label70 = new Label();
-            label73 = new Label();
-            Recognitioncb = new ComboBox();
             groupBox1.SuspendLayout();
             groupBox2.SuspendLayout();
             groupBox3.SuspendLayout();
@@ -1215,6 +1220,7 @@
             // 
             // cbAddress5
             // 
+            cbAddress5.Enabled = false;
             cbAddress5.FormattingEnabled = true;
             cbAddress5.Items.AddRange(new object[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32" });
             cbAddress5.Location = new Point(105, 74);
@@ -1269,6 +1275,27 @@
             tabPage3.Text = "Настройка дублирующего табла";
             tabPage3.UseVisualStyleBackColor = true;
             tabPage3.Click += tabPage3_Click;
+            // 
+            // Recognitioncb
+            // 
+            Recognitioncb.DropDownStyle = ComboBoxStyle.DropDownList;
+            Recognitioncb.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
+            Recognitioncb.FormattingEnabled = true;
+            Recognitioncb.Items.AddRange(new object[] { "Да", "Нет" });
+            Recognitioncb.Location = new Point(320, 246);
+            Recognitioncb.Name = "Recognitioncb";
+            Recognitioncb.Size = new Size(168, 33);
+            Recognitioncb.TabIndex = 16;
+            // 
+            // label73
+            // 
+            label73.AutoSize = true;
+            label73.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
+            label73.Location = new Point(22, 246);
+            label73.Name = "label73";
+            label73.Size = new Size(287, 25);
+            label73.TabIndex = 15;
+            label73.Text = "Использование распознования";
             // 
             // Dynamiccb
             // 
@@ -2067,6 +2094,7 @@
             tabPage6.TabIndex = 5;
             tabPage6.Text = "Настройка динамики";
             tabPage6.UseVisualStyleBackColor = true;
+            tabPage6.Click += tabPage6_Click;
             // 
             // btnRestartServerDynamicSetting
             // 
@@ -2100,22 +2128,72 @@
             // 
             // groupBoxDynamic
             // 
-            groupBoxDynamic.Controls.Add(txtDynamicCoefficient);
+            groupBoxDynamic.Controls.Add(txtDynamicCoefficient6);
+            groupBoxDynamic.Controls.Add(txtDynamicCoefficient5);
+            groupBoxDynamic.Controls.Add(txtDynamicCoefficient4);
+            groupBoxDynamic.Controls.Add(txtDynamicCoefficient3);
+            groupBoxDynamic.Controls.Add(txtDynamicCoefficient2);
+            groupBoxDynamic.Controls.Add(txtDynamicCoefficient1);
             groupBoxDynamic.Location = new Point(46, 33);
             groupBoxDynamic.Name = "groupBoxDynamic";
-            groupBoxDynamic.Size = new Size(258, 96);
+            groupBoxDynamic.Size = new Size(258, 231);
             groupBoxDynamic.TabIndex = 7;
             groupBoxDynamic.TabStop = false;
             groupBoxDynamic.Text = "Настройка динамического взвешивания";
             // 
-            // txtDynamicCoefficient
+            // txtDynamicCoefficient6
             // 
-            txtDynamicCoefficient.Location = new Point(15, 22);
-            txtDynamicCoefficient.Multiline = true;
-            txtDynamicCoefficient.Name = "txtDynamicCoefficient";
-            txtDynamicCoefficient.PlaceholderText = "Коэффициент";
-            txtDynamicCoefficient.Size = new Size(160, 27);
-            txtDynamicCoefficient.TabIndex = 0;
+            txtDynamicCoefficient6.Location = new Point(15, 187);
+            txtDynamicCoefficient6.Multiline = true;
+            txtDynamicCoefficient6.Name = "txtDynamicCoefficient6";
+            txtDynamicCoefficient6.PlaceholderText = "Коэффициент 6";
+            txtDynamicCoefficient6.Size = new Size(160, 27);
+            txtDynamicCoefficient6.TabIndex = 5;
+            // 
+            // txtDynamicCoefficient5
+            // 
+            txtDynamicCoefficient5.Location = new Point(15, 154);
+            txtDynamicCoefficient5.Multiline = true;
+            txtDynamicCoefficient5.Name = "txtDynamicCoefficient5";
+            txtDynamicCoefficient5.PlaceholderText = "Коэффициент 5";
+            txtDynamicCoefficient5.Size = new Size(160, 27);
+            txtDynamicCoefficient5.TabIndex = 4;
+            // 
+            // txtDynamicCoefficient4
+            // 
+            txtDynamicCoefficient4.Location = new Point(15, 123);
+            txtDynamicCoefficient4.Multiline = true;
+            txtDynamicCoefficient4.Name = "txtDynamicCoefficient4";
+            txtDynamicCoefficient4.PlaceholderText = "Коэффициент 4";
+            txtDynamicCoefficient4.Size = new Size(160, 27);
+            txtDynamicCoefficient4.TabIndex = 3;
+            // 
+            // txtDynamicCoefficient3
+            // 
+            txtDynamicCoefficient3.Location = new Point(15, 90);
+            txtDynamicCoefficient3.Multiline = true;
+            txtDynamicCoefficient3.Name = "txtDynamicCoefficient3";
+            txtDynamicCoefficient3.PlaceholderText = "Коэффициент 3";
+            txtDynamicCoefficient3.Size = new Size(160, 27);
+            txtDynamicCoefficient3.TabIndex = 2;
+            // 
+            // txtDynamicCoefficient2
+            // 
+            txtDynamicCoefficient2.Location = new Point(15, 57);
+            txtDynamicCoefficient2.Multiline = true;
+            txtDynamicCoefficient2.Name = "txtDynamicCoefficient2";
+            txtDynamicCoefficient2.PlaceholderText = "Коэффициент 2";
+            txtDynamicCoefficient2.Size = new Size(160, 27);
+            txtDynamicCoefficient2.TabIndex = 1;
+            // 
+            // txtDynamicCoefficient1
+            // 
+            txtDynamicCoefficient1.Location = new Point(15, 22);
+            txtDynamicCoefficient1.Multiline = true;
+            txtDynamicCoefficient1.Name = "txtDynamicCoefficient1";
+            txtDynamicCoefficient1.PlaceholderText = "Коэффициент 1";
+            txtDynamicCoefficient1.Size = new Size(160, 27);
+            txtDynamicCoefficient1.TabIndex = 0;
             // 
             // label59
             // 
@@ -2200,27 +2278,6 @@
             label70.Name = "label70";
             label70.Size = new Size(100, 23);
             label70.TabIndex = 0;
-            // 
-            // label73
-            // 
-            label73.AutoSize = true;
-            label73.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            label73.Location = new Point(22, 246);
-            label73.Name = "label73";
-            label73.Size = new Size(287, 25);
-            label73.TabIndex = 15;
-            label73.Text = "Использование распознования";
-            // 
-            // Recognitioncb
-            // 
-            Recognitioncb.DropDownStyle = ComboBoxStyle.DropDownList;
-            Recognitioncb.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            Recognitioncb.FormattingEnabled = true;
-            Recognitioncb.Items.AddRange(new object[] { "Да", "Нет" });
-            Recognitioncb.Location = new Point(320, 246);
-            Recognitioncb.Name = "Recognitioncb";
-            Recognitioncb.Size = new Size(168, 33);
-            Recognitioncb.TabIndex = 16;
             // 
             // ComPortSettingsForm
             // 
@@ -2478,11 +2535,16 @@
         private Label label72;
         private TabPage tabPage6;
         private GroupBox groupBoxDynamic;
-        private TextBox txtDynamicCoefficient;
+        private TextBox txtDynamicCoefficient1;
         private Button btnRestartServerDynamicSetting;
         private Button button2;
         private Button buttonSaveSettingDynamic;
         private ComboBox Recognitioncb;
         private Label label73;
+        private TextBox txtDynamicCoefficient4;
+        private TextBox txtDynamicCoefficient3;
+        private TextBox txtDynamicCoefficient2;
+        private TextBox txtDynamicCoefficient6;
+        private TextBox txtDynamicCoefficient5;
     }
 }

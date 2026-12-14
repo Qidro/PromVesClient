@@ -30,6 +30,8 @@
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(SettingTCPForm));
             groupBox1 = new GroupBox();
+            label32 = new Label();
+            cbUseAddress = new ComboBox();
             IPtextBox = new TextBox();
             label1 = new Label();
             btnSaveSettingTCP = new Button();
@@ -38,6 +40,8 @@
             // 
             // groupBox1
             // 
+            groupBox1.Controls.Add(label32);
+            groupBox1.Controls.Add(cbUseAddress);
             groupBox1.Controls.Add(IPtextBox);
             groupBox1.Controls.Add(label1);
             groupBox1.Location = new Point(12, 12);
@@ -47,6 +51,27 @@
             groupBox1.TabStop = false;
             groupBox1.Text = "Подключение";
             groupBox1.Enter += groupBox1_Enter;
+            // 
+            // label32
+            // 
+            label32.AutoSize = true;
+            label32.Location = new Point(6, 63);
+            label32.Name = "label32";
+            label32.Size = new Size(84, 15);
+            label32.TabIndex = 15;
+            label32.Text = "Использовать";
+            // 
+            // cbUseAddress
+            // 
+            cbUseAddress.AutoCompleteCustomSource.AddRange(new string[] { "Да", "Нет" });
+            cbUseAddress.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 204);
+            cbUseAddress.FormattingEnabled = true;
+            cbUseAddress.Items.AddRange(new object[] { "Да", "Нет" });
+            cbUseAddress.Location = new Point(110, 60);
+            cbUseAddress.Name = "cbUseAddress";
+            cbUseAddress.Size = new Size(181, 29);
+            cbUseAddress.TabIndex = 14;
+            cbUseAddress.SelectedIndexChanged += cbUseAddress_SelectedIndexChanged;
             // 
             // IPtextBox
             // 
@@ -83,7 +108,7 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(328, 244);
+            ClientSize = new Size(328, 299);
             Controls.Add(btnSaveSettingTCP);
             Controls.Add(groupBox1);
             Icon = (Icon)resources.GetObject("$this.Icon");
@@ -101,5 +126,7 @@
         private Label label1;
         private TextBox IPtextBox;
         private Button btnSaveSettingTCP;
+        private Label label32;
+        private ComboBox cbUseAddress;
     }
 }

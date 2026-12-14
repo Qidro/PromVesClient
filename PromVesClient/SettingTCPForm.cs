@@ -25,7 +25,13 @@ namespace PromVesClient
 
         private async void SettingTCPForm_Load(object sender, EventArgs e)
         {
-            IPtextBox.Text = (await _ipConnectConfigService.LoadIpAddressAsync())?.ToString() ?? string.Empty;
+            // Загружаем сохранённые значения IP-адреса и признака его использования.
+            var ipAddress = await _ipConnectConfigService.LoadIpAddressAsync();
+            bool useIpAddress = await _ipConnectConfigService.LoadUseIpAddressAsync();
+
+            IPtextBox.Text = ipAddress?.ToString() ?? string.Empty;
+            // Индекс 0 — «Да», индекс 1 — «Нет».
+            cbUseAddress.SelectedIndex = useIpAddress ? 0 : 1;
         }
 
         private void groupBox1_Enter(object sender, EventArgs e)
@@ -37,7 +43,9 @@ namespace PromVesClient
         {
             try
             {
-                await _ipConnectConfigService.SaveIpAddressAsync(IPtextBox.Text);
+                // Пункт «Да» соответствует true, пункт «Нет» — false.
+                bool useIpAddress = cbUseAddress.SelectedItem?.ToString() == "Да";
+                await _ipConnectConfigService.SaveIpAddressAsync(IPtextBox.Text, useIpAddress);
 
                 MessageBox.Show(
                     "IP-адрес сохранён.",
@@ -70,6 +78,11 @@ namespace PromVesClient
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
+        }
+
+        private void cbUseAddress_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
         }
     }
 }

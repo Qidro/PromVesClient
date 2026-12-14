@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Globalization;
 using System.Text.Json;
 using System.Windows.Forms;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using PromVesClient.DTO;
 using PromVesClient.Models;
@@ -18,12 +19,19 @@ namespace PromVesClient
     {
         // Сервис отвечает за подключение к серверу и получение сообщений по TCP.
         private readonly TcpService _tcpService;
-
+        private readonly TcpService _commandTcpService;
         private readonly ILogger<DynamicWeighing> _logger;
         private readonly ReceiptPrintSettingsService _receiptPrintSettingsService;
         private readonly StaticWeighingService _staticWeighingService;
         private readonly CurrentUserService _currentUserService;
-
+        //Таймер периодической проверки канала команд (порт 5005).
+        //По этому порту данные могут не приходить очень долго, поэтому следить
+        //за связью по приёму сообщений нельзя — проверяем само TCP-соединение.
+        private readonly System.Windows.Forms.Timer commandChannelTimer = new();
+        //Интервал проверки живости канала команд.
+        private const int CommandChannelCheckIntervalMs = 30000;
+        //Пауза между попытками переподключения канала команд.
+        private const int CommandChannelReconnectDelayMs = 5000;
         // Время начала результатов, которые уже были обработаны в текущем сеансе.
         private readonly HashSet<DateTime> _knownResultStartTimes = new();
 
@@ -41,8 +49,14 @@ namespace PromVesClient
         private bool _isWeighingActive;
         // Не допускает запуск нескольких циклов переподключения одновременно.
         private int _reconnectInProgress;
+        // Не допускает запуск нескольких циклов переподключения командного канала.
+        private int _commandReconnectInProgress;
         // Гарантирует одно уведомление за один случай потери связи.
         private int _serverErrorShown;
+
+        // Последняя успешно отправленная команда управления видеозахватом.
+        // После переподключения командного канала она отправляется повторно.
+        private string? _lastCaptureCommand;
 
         // Таймер проверки активности сервера.
         private readonly System.Windows.Forms.Timer _pingTimer = new();
@@ -63,20 +77,22 @@ namespace PromVesClient
             PropertyNameCaseInsensitive = true,
             Converters = { new FlexibleDateTimeConverter() }
         };
-
+        private volatile bool _isClosing;
         // Инициализирует форму и подписывает её на события TCP-сервиса.
         public DynamicWeighing(
             TcpService tcpService,
             ILogger<DynamicWeighing> logger,
             ReceiptPrintSettingsService receiptPrintSettingsService,
             StaticWeighingService staticWeighingService,
-            CurrentUserService currentUserService)
+            CurrentUserService currentUserService,
+            [FromKeyedServices("CommandTcpService")] TcpService commandTcpService)
         {
             _tcpService = tcpService;
             _logger = logger;
             _receiptPrintSettingsService = receiptPrintSettingsService;
             _staticWeighingService = staticWeighingService;
             _currentUserService = currentUserService;
+            _commandTcpService = commandTcpService;
             InitializeComponent();
             dataDynamicTable.EditingControlShowing += dataGridViewReceipts_EditingControlShowing;
             dataDynamicTable.CellValidating += dataGridViewReceipts_CellValidating;
@@ -85,10 +101,13 @@ namespace PromVesClient
 
             _tcpService.MessageReceived += OnMessageReceived;
             _tcpService.ConnectionError += OnConnectionError;
+            _commandTcpService.ConnectionError += OnCommandConnectionError;
             FormClosing += DynamicWeighing_FormClosing;
 
             _pingTimer.Interval = PingIntervalMs;
             _pingTimer.Tick += PingTimer_Tick;
+            commandChannelTimer.Interval = CommandChannelCheckIntervalMs;
+            commandChannelTimer.Tick += CommandChannelTimer_Tick;
         }
 
         private void dataGridViewReceipts_CellContentClick(object sender, DataGridViewCellEventArgs e)
@@ -215,6 +234,214 @@ namespace PromVesClient
             // Номер вагона нужен в таблице всегда, независимо от настройки квитанции.
             dataDynamicTable.Columns["VagonNumber"].Visible = true;
         }
+         // Подключает канал команд к тому же IP, но на порт 5005.
+        // Ошибка подключения не отменяет взвешивание — только предупреждение.
+        // showErrorMessage = false используется при внутренних повторах, чтобы
+        // не показывать пользователю несколько окон подряд.
+        private async Task ConnectCommandChannelAsync(bool showErrorMessage = true)
+        {
+            // Уже подключены — повторное подключение не требуется.
+            if (_commandTcpService.ServerConnected)
+            {
+                return;
+            }
+
+            try
+            {
+                await _commandTcpService.ConnectAsync(5005);
+                _logger.LogInformation("Успешное подключение к серверу 5005 порта");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Не удалось подключиться к каналу команд (порт 5005).");
+
+                if (showErrorMessage)
+                {
+                    InvokeOnUiThread(() => MessageBox.Show(
+                        $"Не удалось подключиться к каналу команд (порт 5005): {ex.Message}",
+                        "Ошибка подключения",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning));
+                }
+            }
+        }
+        private void InvokeOnUiThread(Action action)
+        {
+            if (_isClosing || IsDisposed || Disposing || !IsHandleCreated)
+            {
+                return;
+            }
+
+            if (!InvokeRequired)
+            {
+                action();
+                return;
+            }
+
+            try
+            {
+                BeginInvoke(action);
+            }
+            catch (InvalidOperationException)
+            {
+            }
+        }
+        // Периодическая проверка канала команд (порт 5005).
+        // Данные по этому порту могут не приходить часами, поэтому судить о связи
+        // по приёму сообщений нельзя (в отличие от канала веса, где есть таймаут).
+        // Проверяем сам сокет: если соединение разорвано — запускаем переподключение.
+        private void CommandChannelTimer_Tick(object? sender, EventArgs e)
+        {
+            if (_isClosing || !_isWeighingActive || !_currentUserService.UseCamera)
+            {
+                return;
+            }
+
+            // Сокет ещё жив — ничего не делаем: отсутствие данных для 5005 нормально.
+            if (_commandTcpService.IsConnectionAlive())
+            {
+                return;
+            }
+
+            _logger.LogWarning(
+                "Проверка канала команд (порт 5005): соединение потеряно, запускаем переподключение.");
+
+            // Переиспользуем тот же обработчик, что и при обрыве, обнаруженном при чтении.
+            OnCommandConnectionError(
+                new IOException("Канал команд (порт 5005): соединение потеряно."));
+        }
+        // Отдельное переподключение канала команд (порт 5005), независимое от канала веса.
+        // Вызывается из события ConnectionError этого канала и из таймера проверки живости.
+        // Своё подключение, свой флаг и свой цикл повторов: обрыв 5005 не трогает 5002,
+        // а обрыв 5002 не мешает восстановить 5005.
+        private async void OnCommandConnectionError(Exception ex)
+        {
+            _logger.LogWarning(ex, "Потеряна связь по каналу команд (порт 5005).");
+
+            // Канал команд нужен только при включённой камере и активном взвешивании.
+            if (_isClosing
+                || !_isWeighingActive
+                || !_currentUserService.UseCamera
+                || Interlocked.Exchange(ref _commandReconnectInProgress, 1) != 0)
+            {
+                return;
+            }
+
+            try
+            {
+                // Повторяем попытки, пока канал не восстановлен и взвешивание активно.
+                while (!_isClosing && _isWeighingActive)
+                {
+                    try
+                    {
+                        if (_commandTcpService.ServerConnected)
+                        {
+                            break;
+                        }
+
+                        // Закрываем остатки старого соединения перед новой попыткой.
+                        await _commandTcpService.DisconnectAsync();
+                        await Task.Delay(CommandChannelReconnectDelayMs);
+
+                        if (_isClosing || !_isWeighingActive)
+                        {
+                            break;
+                        }
+
+                        await _commandTcpService.ConnectAsync(5005);
+                        _logger.LogInformation(
+                            "Канал команд (порт 5005) переподключён.");
+
+                        // Восстанавливаем состояние камеры на сервере: без повторной
+                        // команды сервер может остаться в состоянии «захват остановлен».
+                        if (!string.IsNullOrEmpty(_lastCaptureCommand)
+                            && _isWeighingActive
+                            && !_isClosing)
+                        {
+                            await TrySendCaptureCommandAsync(_lastCaptureCommand);
+                        }
+
+                        break;
+                    }
+                    catch (Exception reconnectEx)
+                    {
+                        _logger.LogWarning(
+                            reconnectEx,
+                            "Не удалось переподключиться к каналу команд (порт 5005). Повтор через {Delay} мс.",
+                            CommandChannelReconnectDelayMs);
+
+                        await Task.Delay(CommandChannelReconnectDelayMs);
+                    }
+                }
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _commandReconnectInProgress, 0);
+            }
+        }
+        // Безопасно отправляет команду управления захватом через канал команд (порт 5005).
+        // Если команду отправить не удалось (нет соединения или запись в сокет не прошла),
+        // канал переподключается и команда отправляется снова — до maxAttempts попыток.
+        // Исключения не выбрасываются в основной сценарий взвешивания.
+        private async Task<bool> TrySendCaptureCommandAsync(string command, int maxAttempts = 3)
+        {
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                try
+                {
+                    // Соединения нет (канал ещё не подключён или был потерян) —
+                    // восстанавливаем его перед отправкой, иначе отправлять некуда.
+                    if (!_commandTcpService.ServerConnected)
+                    {
+                        await ConnectCommandChannelAsync(showErrorMessage: false);
+                    }
+
+                    if (await _commandTcpService.SendMessageAsync(command))
+                    {
+                        // Запоминаем применённую команду: после переподключения
+                        // канала её нужно будет повторить.
+                        _lastCaptureCommand = command;
+
+                        _logger.LogInformation(
+                            "Команда {Command} отправлена по каналу команд (порт 5005), попытка {Attempt}.",
+                            command,
+                            attempt);
+
+                        return true;
+                    }
+
+                    _logger.LogWarning(
+                        "Не удалось отправить команду {Command} по каналу команд (порт 5005), попытка {Attempt} из {MaxAttempts}.",
+                        command,
+                        attempt,
+                        maxAttempts);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(
+                        ex,
+                        "Ошибка отправки команды {Command} по каналу команд (порт 5005), попытка {Attempt} из {MaxAttempts}.",
+                        command,
+                        attempt,
+                        maxAttempts);
+                }
+
+                // Перед следующей попыткой даём каналу время восстановиться.
+                if (attempt < maxAttempts)
+                {
+                    await Task.Delay(CommandChannelReconnectDelayMs);
+                }
+            }
+
+            // Все попытки исчерпаны — сообщаем пользователю, но взвешивание не прерываем.
+            InvokeOnUiThread(() => MessageBox.Show(
+                $"Не удалось отправить серверу команду {command} после {maxAttempts} попыток.",
+                "Ошибка отправки",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning));
+
+            return false;
+        }
         private async void btnWeighing_Click(object sender, EventArgs e)
         {
             // Первое нажатие запускает взвешивание и подключается к порту 5004.
@@ -228,6 +455,7 @@ namespace PromVesClient
                     _vagonNumberTexts.Clear();
                     dataDynamicTable.Rows.Clear();
                     _isFinishingWeighing = false;
+                    _lastCaptureCommand = null;
                     await _tcpService.ConnectAsync(5004);
                     _isWeighingActive = true;
                     Interlocked.Exchange(ref _serverErrorShown, 0);
@@ -236,11 +464,30 @@ namespace PromVesClient
                     // активен и отвечает на команду Ping.
                     await CheckServerConnectionAsync();
                     _pingTimer.Start();
+                    if (_currentUserService.UseCamera)
+                    {
+                        // Второе соединение к тому же IP, но на порт 5005 — канал команд.
+                        await ConnectCommandChannelAsync();
+                        // Периодически проверяем живость канала команд: данные по
+                        // нему могут не приходить долго, поэтому обрыв определяем
+                        // не по молчанию сервера, а по состоянию сокета.
+                        commandChannelTimer.Start();
+                        // Уведомляем сервер о начале захвата. Ошибка связи не должна
+                        // отменять локальное начало операции взвешивания.
+                        await TrySendCaptureCommandAsync("StartCapture");
+                        if (_currentUserService.Recognition)
+                        {
+                            await TrySendCaptureCommandAsync("StartRecognitionWagon");
+                        }
+                    }
                     btnWeighing.Text = "Закончить взвешивание";
                 }
                 catch (Exception ex)
                 {
+                    _isWeighingActive = false;
+                    commandChannelTimer.Stop();
                     await _tcpService.DisconnectAsync();
+                    await _commandTcpService.DisconnectAsync();
                     MessageBox.Show(ex.Message, "Ошибка подключения", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
@@ -251,8 +498,18 @@ namespace PromVesClient
                 _isFinishingWeighing = true;
                 _isWeighingActive = false;
                 _pingTimer.Stop();
+                commandChannelTimer.Stop();
+
+                if (_currentUserService.UseCamera)
+                {
+                    // Останавливаем видеозахват на сервере. Фотография при этом
+                    // не запрашивается и не создаётся.
+                    await TrySendCaptureCommandAsync("EndCapture");
+                }
+
                 await _tcpService.SendMessageAsync("EndDynamic", 5);
                 await _tcpService.DisconnectAsync();
+                await _commandTcpService.DisconnectAsync();
                 btnWeighing.Text = "Начать взвешивание";
             }
         }
@@ -552,7 +809,10 @@ namespace PromVesClient
             _pingTimer.Tick -= PingTimer_Tick;
             _tcpService.MessageReceived -= OnMessageReceived;
             _tcpService.ConnectionError -= OnConnectionError;
+            _commandTcpService.ConnectionError -= OnCommandConnectionError;
+            commandChannelTimer.Stop();
             await _tcpService.DisconnectAsync();
+            await _commandTcpService.DisconnectAsync();
         }
 
         private async void btnSaveDynamicWeighing_Click(object sender, EventArgs e)
