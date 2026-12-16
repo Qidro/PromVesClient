@@ -200,7 +200,7 @@ namespace PromVesClient
                 e.ThrowException = false;
             }
         }
-
+        //Загрузка формы
         private async void DynamicWeighing_Load(object sender, EventArgs e)
         {
             await ApplyColumnVisibilityAsync();
@@ -557,6 +557,14 @@ namespace PromVesClient
                 row.Cells["EndTimeColumn"].Value =
                     result.EndTime.ToString("dd.MM.yyyy HH:mm:ss");
                 row.Cells["TotalWeightColumn"].Value = FormatWeight(result.TotalWeight);
+
+                // Записываем веса датчиков в новые колонки в порядке их получения
+                // от сервера. Если сервер прислал меньше значений, GetSensorWeight
+                // возвращает 0 для оставшихся колонок.
+                row.Cells["L1"].Value = FormatWeight(GetSensorWeight(result, 0));
+                row.Cells["R1"].Value = FormatWeight(GetSensorWeight(result, 1));
+                row.Cells["L2"].Value = FormatWeight(GetSensorWeight(result, 2));
+                row.Cells["R2"].Value = FormatWeight(GetSensorWeight(result, 3));
 
                 // Запоминаем время сразу после добавления, чтобы повтор этого
                 // результата в следующем сообщении не создал дубликат.

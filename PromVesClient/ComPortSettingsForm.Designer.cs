@@ -216,6 +216,7 @@
             button2 = new Button();
             buttonSaveSettingDynamic = new Button();
             groupBoxDynamic = new GroupBox();
+            DeviationCoefficient = new TextBox();
             txtDynamicCoefficient6 = new TextBox();
             txtDynamicCoefficient5 = new TextBox();
             txtDynamicCoefficient4 = new TextBox();
@@ -234,6 +235,13 @@
             label68 = new Label();
             label69 = new Label();
             label70 = new Label();
+            label74 = new Label();
+            label75 = new Label();
+            label76 = new Label();
+            label77 = new Label();
+            label78 = new Label();
+            label79 = new Label();
+            label80 = new Label();
             groupBox1.SuspendLayout();
             groupBox2.SuspendLayout();
             groupBox3.SuspendLayout();
@@ -2128,6 +2136,14 @@
             // 
             // groupBoxDynamic
             // 
+            groupBoxDynamic.Controls.Add(label80);
+            groupBoxDynamic.Controls.Add(label79);
+            groupBoxDynamic.Controls.Add(label78);
+            groupBoxDynamic.Controls.Add(label77);
+            groupBoxDynamic.Controls.Add(label76);
+            groupBoxDynamic.Controls.Add(label75);
+            groupBoxDynamic.Controls.Add(label74);
+            groupBoxDynamic.Controls.Add(DeviationCoefficient);
             groupBoxDynamic.Controls.Add(txtDynamicCoefficient6);
             groupBoxDynamic.Controls.Add(txtDynamicCoefficient5);
             groupBoxDynamic.Controls.Add(txtDynamicCoefficient4);
@@ -2136,14 +2152,23 @@
             groupBoxDynamic.Controls.Add(txtDynamicCoefficient1);
             groupBoxDynamic.Location = new Point(46, 33);
             groupBoxDynamic.Name = "groupBoxDynamic";
-            groupBoxDynamic.Size = new Size(258, 231);
+            groupBoxDynamic.Size = new Size(366, 272);
             groupBoxDynamic.TabIndex = 7;
             groupBoxDynamic.TabStop = false;
             groupBoxDynamic.Text = "Настройка динамического взвешивания";
             // 
+            // DeviationCoefficient
+            // 
+            DeviationCoefficient.Location = new Point(176, 220);
+            DeviationCoefficient.Multiline = true;
+            DeviationCoefficient.Name = "DeviationCoefficient";
+            DeviationCoefficient.PlaceholderText = "Коэффициент отклонения";
+            DeviationCoefficient.Size = new Size(160, 27);
+            DeviationCoefficient.TabIndex = 6;
+            // 
             // txtDynamicCoefficient6
             // 
-            txtDynamicCoefficient6.Location = new Point(15, 187);
+            txtDynamicCoefficient6.Location = new Point(176, 187);
             txtDynamicCoefficient6.Multiline = true;
             txtDynamicCoefficient6.Name = "txtDynamicCoefficient6";
             txtDynamicCoefficient6.PlaceholderText = "Коэффициент 6";
@@ -2152,7 +2177,7 @@
             // 
             // txtDynamicCoefficient5
             // 
-            txtDynamicCoefficient5.Location = new Point(15, 154);
+            txtDynamicCoefficient5.Location = new Point(176, 154);
             txtDynamicCoefficient5.Multiline = true;
             txtDynamicCoefficient5.Name = "txtDynamicCoefficient5";
             txtDynamicCoefficient5.PlaceholderText = "Коэффициент 5";
@@ -2161,7 +2186,7 @@
             // 
             // txtDynamicCoefficient4
             // 
-            txtDynamicCoefficient4.Location = new Point(15, 123);
+            txtDynamicCoefficient4.Location = new Point(176, 123);
             txtDynamicCoefficient4.Multiline = true;
             txtDynamicCoefficient4.Name = "txtDynamicCoefficient4";
             txtDynamicCoefficient4.PlaceholderText = "Коэффициент 4";
@@ -2170,7 +2195,7 @@
             // 
             // txtDynamicCoefficient3
             // 
-            txtDynamicCoefficient3.Location = new Point(15, 90);
+            txtDynamicCoefficient3.Location = new Point(176, 90);
             txtDynamicCoefficient3.Multiline = true;
             txtDynamicCoefficient3.Name = "txtDynamicCoefficient3";
             txtDynamicCoefficient3.PlaceholderText = "Коэффициент 3";
@@ -2179,7 +2204,7 @@
             // 
             // txtDynamicCoefficient2
             // 
-            txtDynamicCoefficient2.Location = new Point(15, 57);
+            txtDynamicCoefficient2.Location = new Point(176, 57);
             txtDynamicCoefficient2.Multiline = true;
             txtDynamicCoefficient2.Name = "txtDynamicCoefficient2";
             txtDynamicCoefficient2.PlaceholderText = "Коэффициент 2";
@@ -2188,7 +2213,7 @@
             // 
             // txtDynamicCoefficient1
             // 
-            txtDynamicCoefficient1.Location = new Point(15, 22);
+            txtDynamicCoefficient1.Location = new Point(176, 22);
             txtDynamicCoefficient1.Multiline = true;
             txtDynamicCoefficient1.Name = "txtDynamicCoefficient1";
             txtDynamicCoefficient1.PlaceholderText = "Коэффициент 1";
@@ -2278,6 +2303,70 @@
             label70.Name = "label70";
             label70.Size = new Size(100, 23);
             label70.TabIndex = 0;
+            // 
+            // label74
+            // 
+            label74.AutoSize = true;
+            label74.Location = new Point(6, 223);
+            label74.Name = "label74";
+            label74.Size = new Size(152, 15);
+            label74.TabIndex = 7;
+            label74.Text = "Коэффициент отклонения";
+            // 
+            // label75
+            // 
+            label75.AutoSize = true;
+            label75.Location = new Point(6, 190);
+            label75.Name = "label75";
+            label75.Size = new Size(93, 15);
+            label75.TabIndex = 8;
+            label75.Text = "Коэффициент 6";
+            // 
+            // label76
+            // 
+            label76.AutoSize = true;
+            label76.Location = new Point(6, 93);
+            label76.Name = "label76";
+            label76.Size = new Size(93, 15);
+            label76.TabIndex = 9;
+            label76.Text = "Коэффициент 3";
+            // 
+            // label77
+            // 
+            label77.AutoSize = true;
+            label77.Location = new Point(6, 60);
+            label77.Name = "label77";
+            label77.Size = new Size(93, 15);
+            label77.TabIndex = 10;
+            label77.Text = "Коэффициент 2";
+            label77.Click += label77_Click;
+            // 
+            // label78
+            // 
+            label78.AutoSize = true;
+            label78.Location = new Point(6, 126);
+            label78.Name = "label78";
+            label78.Size = new Size(93, 15);
+            label78.TabIndex = 11;
+            label78.Text = "Коэффициент 4";
+            // 
+            // label79
+            // 
+            label79.AutoSize = true;
+            label79.Location = new Point(6, 24);
+            label79.Name = "label79";
+            label79.Size = new Size(93, 15);
+            label79.TabIndex = 12;
+            label79.Text = "Коэффициент 1";
+            // 
+            // label80
+            // 
+            label80.AutoSize = true;
+            label80.Location = new Point(6, 157);
+            label80.Name = "label80";
+            label80.Size = new Size(93, 15);
+            label80.TabIndex = 13;
+            label80.Text = "Коэффициент 5";
             // 
             // ComPortSettingsForm
             // 
@@ -2546,5 +2635,13 @@
         private TextBox txtDynamicCoefficient2;
         private TextBox txtDynamicCoefficient6;
         private TextBox txtDynamicCoefficient5;
+        private TextBox DeviationCoefficient;
+        private Label label80;
+        private Label label79;
+        private Label label78;
+        private Label label77;
+        private Label label76;
+        private Label label75;
+        private Label label74;
     }
 }

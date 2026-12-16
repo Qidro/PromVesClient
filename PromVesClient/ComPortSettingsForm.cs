@@ -1460,6 +1460,7 @@ namespace PromVesClient
             txtDynamicCoefficient4.Text = "1";
             txtDynamicCoefficient5.Text = "1";
             txtDynamicCoefficient6.Text = "1";
+            DeviationCoefficient.Text = "0.25";
         }
 
         private async Task LoadDynamicSettingAsync()
@@ -1479,6 +1480,8 @@ namespace PromVesClient
                 txtDynamicCoefficient5.Text = result.Data.DynamicCoefficient5
                     .ToString(CultureInfo.CurrentCulture);
                 txtDynamicCoefficient6.Text = result.Data.DynamicCoefficient6
+                    .ToString(CultureInfo.CurrentCulture);
+                DeviationCoefficient.Text = result.Data.DeviationCoefficient
                     .ToString(CultureInfo.CurrentCulture);
             }
             else
@@ -1500,7 +1503,8 @@ namespace PromVesClient
                 || !TryParseDynamicCoefficient(txtDynamicCoefficient3, out decimal coefficient3)
                 || !TryParseDynamicCoefficient(txtDynamicCoefficient4, out decimal coefficient4)
                 || !TryParseDynamicCoefficient(txtDynamicCoefficient5, out decimal coefficient5)
-                    || !TryParseDynamicCoefficient(txtDynamicCoefficient6, out decimal coefficient6))
+                || !TryParseDynamicCoefficient(txtDynamicCoefficient6, out decimal coefficient6)
+                || !TryParseDynamicCoefficient(DeviationCoefficient, out decimal deviationCoefficient))
             {
                 MessageBox.Show(
                     "Введите корректные значения всех динамических коэффициентов.",
@@ -1519,7 +1523,8 @@ namespace PromVesClient
                     DynamicCoefficient3 = coefficient3,
                     DynamicCoefficient4 = coefficient4,
                     DynamicCoefficient5 = coefficient5,
-                    DynamicCoefficient6 = coefficient6
+                    DynamicCoefficient6 = coefficient6,
+                    DeviationCoefficient = deviationCoefficient
                 });
 
             if (!result.Success)
@@ -1551,6 +1556,11 @@ namespace PromVesClient
         }
 
         private void tabPage6_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void label77_Click(object sender, EventArgs e)
         {
 
         }

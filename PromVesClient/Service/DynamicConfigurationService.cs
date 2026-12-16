@@ -88,7 +88,8 @@ namespace PromVesClient.Service
                             DynamicCoefficient3 = setting.DynamicCoefficient3,
                             DynamicCoefficient4 = setting.DynamicCoefficient4,
                             DynamicCoefficient5 = setting.DynamicCoefficient5,
-                            DynamicCoefficient6 = setting.DynamicCoefficient6
+                            DynamicCoefficient6 = setting.DynamicCoefficient6,
+                            DeviationCoefficient = setting.DeviationCoefficient
                         }
                     }
                 };

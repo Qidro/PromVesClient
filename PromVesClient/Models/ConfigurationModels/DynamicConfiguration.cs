@@ -16,5 +16,6 @@ namespace PromVesClient.Models.ConfigurationModels
         public decimal DynamicCoefficient4 { get; set; }
         public decimal DynamicCoefficient5 { get; set; }
         public decimal DynamicCoefficient6 { get; set; }
+        public decimal DeviationCoefficient { get; set; }
     }
 }
