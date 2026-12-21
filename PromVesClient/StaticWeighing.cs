@@ -186,7 +186,7 @@ namespace PromVesClient
                 btnSwitchingPlatform.Visible = true;
             }
             comboBoxVagonNumber.DropDownStyle = ComboBoxStyle.DropDown;
-            if (_currentUserService.UseCamera == false) 
+            if (_currentUserService.UseCameraPhoto == false && _currentUserService.UseCameraVideo == false)
             {
                 comboBoxVagonNumber.DropDown += comboBoxVagonNumber_DropDown;
                 comboBoxVagonNumber.SelectedIndexChanged += comboBoxVagonNumber_SelectedIndexChanged;
@@ -387,7 +387,7 @@ namespace PromVesClient
                     //новое взвешивание — прежняя команда камеры больше не актуальна
                     _lastCaptureCommand = null;
 
-                    if (_currentUserService.UseCamera)
+                    if (_currentUserService.UseCameraPhoto || _currentUserService.UseCameraVideo)
                     {
                         // Второе соединение к тому же IP, но на порт 5005 — канал команд.
                         await ConnectCommandChannelAsync();
@@ -440,7 +440,7 @@ namespace PromVesClient
                 //канал команд больше не проверяем: взвешивание завершено
                 commandChannelTimer.Stop();
 
-                if (_currentUserService.UseCamera)
+                if (_currentUserService.UseCameraPhoto || _currentUserService.UseCameraVideo)
                 {
                     // Отправка EndCapture и последующее отключение порта 5005
                     // выполняются в фоне: окончание взвешивания не ждёт канал
@@ -683,7 +683,7 @@ namespace PromVesClient
             // Канал команд нужен только при включённой камере и активном взвешивании.
             if (_isClosing
                 || !_isWeighingActive
-                || !_currentUserService.UseCamera
+                || !(_currentUserService.UseCameraPhoto || _currentUserService.UseCameraVideo)
                 || Interlocked.Exchange(ref _commandReconnectInProgress, 1) != 0)
             {
                 return;
@@ -748,7 +748,7 @@ namespace PromVesClient
         // Проверяем сам сокет: если соединение разорвано — запускаем переподключение.
         private void CommandChannelTimer_Tick(object? sender, EventArgs e)
         {
-            if (_isClosing || !_isWeighingActive || !_currentUserService.UseCamera)
+            if (_isClosing || !_isWeighingActive || !(_currentUserService.UseCameraPhoto || _currentUserService.UseCameraVideo))
             {
                 return;
             }
@@ -1304,7 +1304,7 @@ namespace PromVesClient
             // После проверки полей запрашиваем фотофиксацию у сервера.
             // Ответ содержит имя фотографии, которое будет записано в MediaWeighings.
             // Ошибка запроса не отменяет сохранение самого взвешивания.
-            if (_currentUserService.UseCamera)
+            if (_currentUserService.UseCameraPhoto || _currentUserService.UseCameraVideo)
             {
                 CapturePhotoResponseDto? photoResponse = await RequestCapturePhotoAsync();
 
@@ -1369,7 +1369,7 @@ namespace PromVesClient
                 MessageBox.Show("Данные взвешивания не были сохранены в БД. Причина: " + result.Message, "Возникла ошибки при сохранении в БД", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 btnSaveWeight.Enabled = true;
             }
-            else if (_currentUserService.UseCamera)
+            else if (_currentUserService.UseCameraPhoto || _currentUserService.UseCameraVideo)
             {
                 // Используем Id только что созданного Weighing, чтобы связать с ним фото и видео.
                 // Путь задаётся внутри PhotofixationService и сейчас равен "моя папка".

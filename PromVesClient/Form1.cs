@@ -23,8 +23,8 @@ namespace PromVesClient
 
         private int CountGraphs;
 
-        private bool UseCamera;
-
+        private bool UseCameraPhoto;
+        private bool UseCameraVideo;
         private bool Recognition;
         //в конструкторе открываем файл о версии приложения
         public Form1(ILogger<Form1> logger, UserService userService, CurrentUserService currentUserService, IServiceProvider serviceProvider
@@ -81,11 +81,21 @@ namespace PromVesClient
             var resultCamera = await _configService.GetUseCameraAsync();
             if (resultCamera.Success == true)
             {
-                UseCamera = resultCamera.Data;
+                UseCameraPhoto = resultCamera.Data;
             }
             else
             {
                 MessageBox.Show($"Произошла ошибка получения статуса использования камеры, причина: {resultCamera.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            //получаем результат статуса использования распознавания состояния
+            var resultCameraV = await _configService.GetUseCameraVideoAsync();
+            if (resultCameraV.Success == true)
+            {
+                UseCameraVideo = resultCameraV.Data;
+            }
+            else
+            {
+                MessageBox.Show($"Произошла ошибка получения статуса использования распознавания, причина: {resultCameraV.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             //получаем результат статуса использования распознавания состояния
             var resultRecognition = await _configService.GetUseRecognitionAsync();
@@ -109,7 +119,7 @@ namespace PromVesClient
             //результат авторизации
             if (result.Success == true)
             {
-                _currentUserService.Login(result.Data!, CountGraphs, UseCamera, Recognition);
+                _currentUserService.Login(result.Data!, CountGraphs, UseCameraPhoto, UseCameraVideo, Recognition);
                 //MessageBox.Show("успешно", result.Data.PasswordHash);
                 var form = _serviceProvider.GetRequiredService<MainMenu>();
                 //var form = new MainMenu();

@@ -985,7 +985,8 @@ namespace PromVesClient
                 {
                     Protocol = protocolcb.Text,
                     Board = Boardcb.Text,
-                    UseCamera = cameraUsecb.Text == "Да",
+                    UseCameraPhoto = cameraUsecb.Text == "Да",
+                    UseCameraVideo = cameraUseVideocb.Text == "Да",
                     StateDynamic = Dynamiccb.Text == "Да",
                     Recognition = Recognitioncb.Text == "Да"
                 }
@@ -1074,7 +1075,10 @@ namespace PromVesClient
 
             SelectComboBoxItem(
                 cameraUsecb,
-                generalResult.Data.GeneralConfigurator.UseCamera ? "Да" : "Нет");
+                generalResult.Data.GeneralConfigurator.UseCameraPhoto ? "Да" : "Нет");
+            SelectComboBoxItem(
+                cameraUseVideocb,
+                generalResult.Data.GeneralConfigurator.UseCameraVideo ? "Да" : "Нет");
             SelectComboBoxItem(
                 Dynamiccb,
                 generalResult.Data.GeneralConfigurator.StateDynamic ? "Да" : "Нет");
@@ -1089,6 +1093,14 @@ namespace PromVesClient
                 return;
 
             UpdateBoardVisibility();
+        }
+
+        private void Recognitioncb_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+        }
+
+        private void label73_Click(object? sender, EventArgs e)
+        {
         }
 
         private void UpdateBoardVisibility()
@@ -1561,6 +1573,11 @@ namespace PromVesClient
         }
 
         private void label77_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void Dynamiccb_SelectedIndexChanged(object sender, EventArgs e)
         {
 
         }

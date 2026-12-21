@@ -13,14 +13,15 @@ namespace PromVesClient.Service
 
         private int GraphsCount { get; set; }
 
-        public bool UseCamera { get; set; }
-
+        public bool UseCameraPhoto { get; set; }
+        public bool UseCameraVideo { get; set; }
         public bool Recognition { get; set; }
-        public void Login(User user, int graphsCount, bool useCamera, bool recognition)
+        public void Login(User user, int graphsCount, bool useCameraPhoto, bool useCameraVideo, bool recognition)
         {
             CurrentUser = user;
             GraphsCount = graphsCount;
-            UseCamera = useCamera;
+            UseCameraPhoto = useCameraPhoto;
+            UseCameraVideo = useCameraVideo;
             Recognition = recognition;
         }
         //получение числа графиков

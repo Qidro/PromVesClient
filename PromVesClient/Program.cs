@@ -74,6 +74,8 @@ namespace PromVesClient
             services.AddScoped<TcpService>();
             //отдельный канал команд камеры (порт 5005): отправка StartCapture/EndCapture и приём ответов
             services.AddKeyedScoped<TcpService, TcpService>("CommandTcpService");
+            //отдельный канал распознавания вагонов (порт 5007)
+            services.AddKeyedScoped<TcpService, TcpService>("RecognitionTcpService");
             services.AddScoped<ReceiptsService>();
             services.AddScoped<ExcelReportService>();
             services.AddSingleton<ReceiptPrintSettingsService>();

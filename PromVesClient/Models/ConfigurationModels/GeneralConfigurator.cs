@@ -10,7 +10,9 @@ namespace PromVesClient.Models.ConfigurationModels
 
         public string Board { get; set; } = string.Empty;
 
-        public bool UseCamera { get; set; }
+        public bool UseCameraPhoto { get; set; }
+
+        public bool UseCameraVideo { get; set; }
 
         //режим динамического отображения состояния
         public bool StateDynamic { get; set; }

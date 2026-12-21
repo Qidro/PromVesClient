@@ -20,6 +20,7 @@ namespace PromVesClient
         // Сервис отвечает за подключение к серверу и получение сообщений по TCP.
         private readonly TcpService _tcpService;
         private readonly TcpService _commandTcpService;
+        private readonly TcpService _recognitionTcpService;
         private readonly ILogger<DynamicWeighing> _logger;
         private readonly ReceiptPrintSettingsService _receiptPrintSettingsService;
         private readonly StaticWeighingService _staticWeighingService;
@@ -81,6 +82,8 @@ namespace PromVesClient
         private volatile bool _isClosing;
         //название файла видео, если оно было создано при динамическом взвешивании
         private string? fileNameVideo;
+        // Последние данные, полученные от сервиса распознавания по порту 5007.
+        private RecognitionData? _lastRecognitionData;
         //Настройки разбора JSON-ответов сервера (имена полей в ответе могут
         //отличаться регистром).
         private static readonly JsonSerializerOptions CameraJsonOptions = new()
@@ -102,7 +105,8 @@ namespace PromVesClient
             StaticWeighingService staticWeighingService,
             PhotofixationService photofixationService,
             CurrentUserService currentUserService,
-            [FromKeyedServices("CommandTcpService")] TcpService commandTcpService)
+            [FromKeyedServices("CommandTcpService")] TcpService commandTcpService,
+            [FromKeyedServices("RecognitionTcpService")] TcpService recognitionTcpService)
         {
             _tcpService = tcpService;
             _logger = logger;
@@ -111,6 +115,7 @@ namespace PromVesClient
             _photofixationService = photofixationService;
             _currentUserService = currentUserService;
             _commandTcpService = commandTcpService;
+            _recognitionTcpService = recognitionTcpService;
             InitializeComponent();
             dataDynamicTable.EditingControlShowing += dataGridViewReceipts_EditingControlShowing;
             dataDynamicTable.CellValidating += dataGridViewReceipts_CellValidating;
@@ -121,6 +126,8 @@ namespace PromVesClient
             _tcpService.ConnectionError += OnConnectionError;
             _commandTcpService.MessageReceived += OnCommandMessageReceived;
             _commandTcpService.ConnectionError += OnCommandConnectionError;
+            _recognitionTcpService.MessageReceived += OnRecognitionMessageReceived;
+            _recognitionTcpService.ConnectionError += OnRecognitionConnectionError;
             FormClosing += DynamicWeighing_FormClosing;
 
             _pingTimer.Interval = PingIntervalMs;
@@ -284,6 +291,80 @@ namespace PromVesClient
                 }
             }
         }
+
+        // Подключает канал распознавания вагонов к порту 5007.
+        // Ошибка канала распознавания не отменяет основное взвешивание.
+        private async Task ConnectRecognitionChannelAsync()
+        {
+            if (_recognitionTcpService.ServerConnected)
+            {
+                return;
+            }
+
+            try
+            {
+                await _recognitionTcpService.ConnectAsync(5007);
+                _logger.LogInformation("Успешное подключение к серверу распознавания на порту 5007.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Не удалось подключиться к каналу распознавания (порт 5007).");
+                InvokeOnUiThread(() => MessageBox.Show(
+                    $"Не удалось подключиться к каналу распознавания (порт 5007): {ex.Message}",
+                    "Ошибка подключения распознавания",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning));
+            }
+        }
+
+        // Обрабатывает разрыв соединения с каналом распознавания.
+        private void OnRecognitionConnectionError(Exception exception)
+        {
+            _logger.LogWarning(exception, "Потеряна связь с каналом распознавания (порт 5007).");
+        }
+
+        // Разбирает JSON RecognitionData, полученный от сервера распознавания.
+        private void OnRecognitionMessageReceived(string message)
+        {
+            // Сервер использует Ping только для проверки канала распознавания.
+            // Ответ на эту команду со стороны клиента не требуется.
+            if (string.Equals(message.Trim(), "Ping", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            try
+            {
+                RecognitionData? recognitionData = JsonSerializer.Deserialize<RecognitionData>(
+                    message,
+                    JsonOptions);
+
+                if (recognitionData is null)
+                {
+                    _logger.LogWarning("Сервер распознавания вернул пустые данные.");
+                    return;
+                }
+
+                _lastRecognitionData = recognitionData;
+
+                MessageBox.Show(
+                    $"Получено распознавание вагона {recognitionData.Number}, фото {recognitionData.FileNamePhoto}, время {recognitionData.PhotoTime}.",
+                    "Распознавание вагона",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
+                _logger.LogInformation(
+                    "Получено распознавание вагона {Number}, фото {FileNamePhoto}, время {PhotoTime}.",
+                    recognitionData.Number,
+                    recognitionData.FileNamePhoto,
+                    recognitionData.PhotoTime);
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogWarning(ex, "Не удалось разобрать данные распознавания: {Message}.", message);
+            }
+        }
+
         private void InvokeOnUiThread(Action action)
         {
             if (_isClosing || IsDisposed || Disposing || !IsHandleCreated)
@@ -311,7 +392,7 @@ namespace PromVesClient
         // Проверяем сам сокет: если соединение разорвано — запускаем переподключение.
         private void CommandChannelTimer_Tick(object? sender, EventArgs e)
         {
-            if (_isClosing || !_isWeighingActive || !_currentUserService.UseCamera)
+            if (_isClosing || !_isWeighingActive || !_currentUserService.UseCameraPhoto || !_currentUserService.UseCameraVideo || !_currentUserService.Recognition)
             {
                 return;
             }
@@ -340,7 +421,9 @@ namespace PromVesClient
             // Канал команд нужен только при включённой камере и активном взвешивании.
             if (_isClosing
                 || !_isWeighingActive
-                || !_currentUserService.UseCamera
+                || !_currentUserService.UseCameraPhoto
+                || !_currentUserService.UseCameraVideo
+                || !_currentUserService.Recognition
                 || Interlocked.Exchange(ref _commandReconnectInProgress, 1) != 0)
             {
                 return;
@@ -475,6 +558,7 @@ namespace PromVesClient
                     dataDynamicTable.Rows.Clear();
                     _isFinishingWeighing = false;
                     fileNameVideo = null;
+                    _lastRecognitionData = null;
                     _lastCaptureCommand = null;
                     await _tcpService.ConnectAsync(5004);
                     _isWeighingActive = true;
@@ -484,7 +568,7 @@ namespace PromVesClient
                     // активен и отвечает на команду Ping.
                     await CheckServerConnectionAsync();
                     _pingTimer.Start();
-                    if (_currentUserService.UseCamera)
+                    if (_currentUserService.UseCameraPhoto || _currentUserService.UseCameraVideo)
                     {
                         // Второе соединение к тому же IP, но на порт 5005 — канал команд.
                         await ConnectCommandChannelAsync();
@@ -500,6 +584,11 @@ namespace PromVesClient
                             await TrySendCaptureCommandAsync("StartRecognitionWagon");
                         }
                     }
+
+                    if (_currentUserService.Recognition)
+                    {
+                        await ConnectRecognitionChannelAsync();
+                    }
                     btnWeighing.Text = "Закончить взвешивание";
                 }
                 catch (Exception ex)
@@ -508,6 +597,7 @@ namespace PromVesClient
                     commandChannelTimer.Stop();
                     await _tcpService.DisconnectAsync();
                     await _commandTcpService.DisconnectAsync();
+                    await _recognitionTcpService.DisconnectAsync();
                     MessageBox.Show(ex.Message, "Ошибка подключения", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
@@ -520,7 +610,7 @@ namespace PromVesClient
                 _pingTimer.Stop();
                 commandChannelTimer.Stop();
 
-                if (_currentUserService.UseCamera)
+                if (_currentUserService.UseCameraPhoto || _currentUserService.UseCameraVideo)
                 {
                     // Останавливаем видеозахват на сервере. Фотография при этом
                     // не запрашивается и не создаётся.
@@ -530,6 +620,7 @@ namespace PromVesClient
                 await _tcpService.SendMessageAsync("EndDynamic", 5);
                 await _tcpService.DisconnectAsync();
                 await _commandTcpService.DisconnectAsync();
+                await _recognitionTcpService.DisconnectAsync();
                 btnWeighing.Text = "Начать взвешивание";
             }
         }
@@ -839,9 +930,12 @@ namespace PromVesClient
             _tcpService.ConnectionError -= OnConnectionError;
             _commandTcpService.MessageReceived -= OnCommandMessageReceived;
             _commandTcpService.ConnectionError -= OnCommandConnectionError;
+            _recognitionTcpService.MessageReceived -= OnRecognitionMessageReceived;
+            _recognitionTcpService.ConnectionError -= OnRecognitionConnectionError;
             commandChannelTimer.Stop();
             await _tcpService.DisconnectAsync();
             await _commandTcpService.DisconnectAsync();
+            await _recognitionTcpService.DisconnectAsync();
         }
 
         private async void btnSaveDynamicWeighing_Click(object sender, EventArgs e)
@@ -974,7 +1068,7 @@ namespace PromVesClient
                         return;
                     }
 
-                    if (_currentUserService.UseCamera)
+                    if (_currentUserService.UseCameraPhoto || _currentUserService.UseCameraVideo)
                     {
                         // Фото пока не создаётся, поэтому передаём null.
                         // Видео одно для всего динамического взвешивания и

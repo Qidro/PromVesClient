@@ -216,6 +216,13 @@
             button2 = new Button();
             buttonSaveSettingDynamic = new Button();
             groupBoxDynamic = new GroupBox();
+            label80 = new Label();
+            label79 = new Label();
+            label78 = new Label();
+            label77 = new Label();
+            label76 = new Label();
+            label75 = new Label();
+            label74 = new Label();
             DeviationCoefficient = new TextBox();
             txtDynamicCoefficient6 = new TextBox();
             txtDynamicCoefficient5 = new TextBox();
@@ -235,13 +242,8 @@
             label68 = new Label();
             label69 = new Label();
             label70 = new Label();
-            label74 = new Label();
-            label75 = new Label();
-            label76 = new Label();
-            label77 = new Label();
-            label78 = new Label();
-            label79 = new Label();
-            label80 = new Label();
+            cameraUseVideocb = new ComboBox();
+            label81 = new Label();
             groupBox1.SuspendLayout();
             groupBox2.SuspendLayout();
             groupBox3.SuspendLayout();
@@ -1261,6 +1263,8 @@
             // 
             // tabPage3
             // 
+            tabPage3.Controls.Add(cameraUseVideocb);
+            tabPage3.Controls.Add(label81);
             tabPage3.Controls.Add(Recognitioncb);
             tabPage3.Controls.Add(label73);
             tabPage3.Controls.Add(Dynamiccb);
@@ -1290,20 +1294,22 @@
             Recognitioncb.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
             Recognitioncb.FormattingEnabled = true;
             Recognitioncb.Items.AddRange(new object[] { "Да", "Нет" });
-            Recognitioncb.Location = new Point(320, 246);
+            Recognitioncb.Location = new Point(320, 247);
             Recognitioncb.Name = "Recognitioncb";
             Recognitioncb.Size = new Size(168, 33);
             Recognitioncb.TabIndex = 16;
+            Recognitioncb.SelectedIndexChanged += this.Recognitioncb_SelectedIndexChanged;
             // 
             // label73
             // 
             label73.AutoSize = true;
             label73.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            label73.Location = new Point(22, 246);
+            label73.Location = new Point(22, 250);
             label73.Name = "label73";
             label73.Size = new Size(287, 25);
             label73.TabIndex = 15;
             label73.Text = "Использование распознования";
+            label73.Click += this.label73_Click;
             // 
             // Dynamiccb
             // 
@@ -1311,16 +1317,17 @@
             Dynamiccb.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
             Dynamiccb.FormattingEnabled = true;
             Dynamiccb.Items.AddRange(new object[] { "Да", "Нет" });
-            Dynamiccb.Location = new Point(320, 205);
+            Dynamiccb.Location = new Point(320, 286);
             Dynamiccb.Name = "Dynamiccb";
             Dynamiccb.Size = new Size(168, 33);
             Dynamiccb.TabIndex = 14;
+            Dynamiccb.SelectedIndexChanged += Dynamiccb_SelectedIndexChanged;
             // 
             // label72
             // 
             label72.AutoSize = true;
             label72.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            label72.Location = new Point(70, 208);
+            label72.Location = new Point(70, 286);
             label72.Name = "label72";
             label72.Size = new Size(239, 25);
             label72.TabIndex = 13;
@@ -1341,11 +1348,11 @@
             // 
             label71.AutoSize = true;
             label71.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            label71.Location = new Point(103, 165);
+            label71.Location = new Point(33, 165);
             label71.Name = "label71";
-            label71.Size = new Size(206, 25);
+            label71.Size = new Size(281, 25);
             label71.TabIndex = 11;
-            label71.Text = "Использование камер";
+            label71.Text = "Использование фотофиксации";
             // 
             // btnRestartServerGeneral
             // 
@@ -1392,7 +1399,7 @@
             groupBox9.Controls.Add(cbDataBits5);
             groupBox9.Controls.Add(cbBaudRate5);
             groupBox9.Controls.Add(cbPort5);
-            groupBox9.Location = new Point(214, 333);
+            groupBox9.Location = new Point(509, 276);
             groupBox9.Name = "groupBox9";
             groupBox9.Size = new Size(251, 219);
             groupBox9.TabIndex = 4;
@@ -2157,6 +2164,70 @@
             groupBoxDynamic.TabStop = false;
             groupBoxDynamic.Text = "Настройка динамического взвешивания";
             // 
+            // label80
+            // 
+            label80.AutoSize = true;
+            label80.Location = new Point(6, 157);
+            label80.Name = "label80";
+            label80.Size = new Size(93, 15);
+            label80.TabIndex = 13;
+            label80.Text = "Коэффициент 5";
+            // 
+            // label79
+            // 
+            label79.AutoSize = true;
+            label79.Location = new Point(6, 24);
+            label79.Name = "label79";
+            label79.Size = new Size(93, 15);
+            label79.TabIndex = 12;
+            label79.Text = "Коэффициент 1";
+            // 
+            // label78
+            // 
+            label78.AutoSize = true;
+            label78.Location = new Point(6, 126);
+            label78.Name = "label78";
+            label78.Size = new Size(93, 15);
+            label78.TabIndex = 11;
+            label78.Text = "Коэффициент 4";
+            // 
+            // label77
+            // 
+            label77.AutoSize = true;
+            label77.Location = new Point(6, 60);
+            label77.Name = "label77";
+            label77.Size = new Size(93, 15);
+            label77.TabIndex = 10;
+            label77.Text = "Коэффициент 2";
+            label77.Click += label77_Click;
+            // 
+            // label76
+            // 
+            label76.AutoSize = true;
+            label76.Location = new Point(6, 93);
+            label76.Name = "label76";
+            label76.Size = new Size(93, 15);
+            label76.TabIndex = 9;
+            label76.Text = "Коэффициент 3";
+            // 
+            // label75
+            // 
+            label75.AutoSize = true;
+            label75.Location = new Point(6, 190);
+            label75.Name = "label75";
+            label75.Size = new Size(93, 15);
+            label75.TabIndex = 8;
+            label75.Text = "Коэффициент 6";
+            // 
+            // label74
+            // 
+            label74.AutoSize = true;
+            label74.Location = new Point(6, 223);
+            label74.Name = "label74";
+            label74.Size = new Size(152, 15);
+            label74.TabIndex = 7;
+            label74.Text = "Коэффициент отклонения";
+            // 
             // DeviationCoefficient
             // 
             DeviationCoefficient.Location = new Point(176, 220);
@@ -2304,69 +2375,26 @@
             label70.Size = new Size(100, 23);
             label70.TabIndex = 0;
             // 
-            // label74
+            // cameraUseVideocb
             // 
-            label74.AutoSize = true;
-            label74.Location = new Point(6, 223);
-            label74.Name = "label74";
-            label74.Size = new Size(152, 15);
-            label74.TabIndex = 7;
-            label74.Text = "Коэффициент отклонения";
+            cameraUseVideocb.DropDownStyle = ComboBoxStyle.DropDownList;
+            cameraUseVideocb.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
+            cameraUseVideocb.FormattingEnabled = true;
+            cameraUseVideocb.Items.AddRange(new object[] { "Да", "Нет" });
+            cameraUseVideocb.Location = new Point(320, 203);
+            cameraUseVideocb.Name = "cameraUseVideocb";
+            cameraUseVideocb.Size = new Size(168, 33);
+            cameraUseVideocb.TabIndex = 18;
             // 
-            // label75
+            // label81
             // 
-            label75.AutoSize = true;
-            label75.Location = new Point(6, 190);
-            label75.Name = "label75";
-            label75.Size = new Size(93, 15);
-            label75.TabIndex = 8;
-            label75.Text = "Коэффициент 6";
-            // 
-            // label76
-            // 
-            label76.AutoSize = true;
-            label76.Location = new Point(6, 93);
-            label76.Name = "label76";
-            label76.Size = new Size(93, 15);
-            label76.TabIndex = 9;
-            label76.Text = "Коэффициент 3";
-            // 
-            // label77
-            // 
-            label77.AutoSize = true;
-            label77.Location = new Point(6, 60);
-            label77.Name = "label77";
-            label77.Size = new Size(93, 15);
-            label77.TabIndex = 10;
-            label77.Text = "Коэффициент 2";
-            label77.Click += label77_Click;
-            // 
-            // label78
-            // 
-            label78.AutoSize = true;
-            label78.Location = new Point(6, 126);
-            label78.Name = "label78";
-            label78.Size = new Size(93, 15);
-            label78.TabIndex = 11;
-            label78.Text = "Коэффициент 4";
-            // 
-            // label79
-            // 
-            label79.AutoSize = true;
-            label79.Location = new Point(6, 24);
-            label79.Name = "label79";
-            label79.Size = new Size(93, 15);
-            label79.TabIndex = 12;
-            label79.Text = "Коэффициент 1";
-            // 
-            // label80
-            // 
-            label80.AutoSize = true;
-            label80.Location = new Point(6, 157);
-            label80.Name = "label80";
-            label80.Size = new Size(93, 15);
-            label80.TabIndex = 13;
-            label80.Text = "Коэффициент 5";
+            label81.AutoSize = true;
+            label81.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
+            label81.Location = new Point(19, 211);
+            label81.Name = "label81";
+            label81.Size = new Size(290, 25);
+            label81.TabIndex = 17;
+            label81.Text = "Использование видеофиксации";
             // 
             // ComPortSettingsForm
             // 
@@ -2643,5 +2671,7 @@
         private Label label76;
         private Label label75;
         private Label label74;
+        private ComboBox cameraUseVideocb;
+        private Label label81;
     }
 }
