@@ -32,7 +32,6 @@
             btnWeighing = new Button();
             lblConnectServer = new Label();
             dataDynamicTable = new DataGridView();
-            btnSaveDynamicWeighing = new Button();
             VagonNumber = new DataGridViewComboBoxColumn();
             TotalWeightColumn = new DataGridViewTextBoxColumn();
             L1 = new DataGridViewTextBoxColumn();
@@ -48,6 +47,7 @@
             Cargo = new DataGridViewTextBoxColumn();
             Consignee = new DataGridViewTextBoxColumn();
             Shipper = new DataGridViewTextBoxColumn();
+            btnSaveDynamicWeighing = new Button();
             ((System.ComponentModel.ISupportInitialize)dataDynamicTable).BeginInit();
             SuspendLayout();
             // 
@@ -86,31 +86,20 @@
             dataDynamicTable.TabIndex = 25;
             dataDynamicTable.CellContentClick += dataGridViewReceipts_CellContentClick;
             // 
-            // btnSaveDynamicWeighing
-            // 
-            btnSaveDynamicWeighing.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            btnSaveDynamicWeighing.Location = new Point(288, 530);
-            btnSaveDynamicWeighing.Name = "btnSaveDynamicWeighing";
-            btnSaveDynamicWeighing.Size = new Size(275, 43);
-            btnSaveDynamicWeighing.TabIndex = 26;
-            btnSaveDynamicWeighing.Text = "Сохранить взвешивание";
-            btnSaveDynamicWeighing.UseVisualStyleBackColor = true;
-            btnSaveDynamicWeighing.Click += btnSaveDynamicWeighing_Click;
-            // 
             // VagonNumber
             // 
             VagonNumber.DisplayStyle = DataGridViewComboBoxDisplayStyle.ComboBox;
             VagonNumber.HeaderText = "Номер вагона";
             VagonNumber.Name = "VagonNumber";
             VagonNumber.Resizable = DataGridViewTriState.True;
-            VagonNumber.Width = 91;
+            VagonNumber.Width = 82;
             // 
             // TotalWeightColumn
             // 
             TotalWeightColumn.HeaderText = "Общий вес";
             TotalWeightColumn.Name = "TotalWeightColumn";
             TotalWeightColumn.ReadOnly = true;
-            TotalWeightColumn.Width = 94;
+            TotalWeightColumn.Width = 87;
             // 
             // L1
             // 
@@ -192,6 +181,17 @@
             Shipper.HeaderText = "Грузоотправитель";
             Shipper.Name = "Shipper";
             Shipper.Width = 132;
+            // 
+            // btnSaveDynamicWeighing
+            // 
+            btnSaveDynamicWeighing.Font = new Font("Microsoft Sans Serif", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 204);
+            btnSaveDynamicWeighing.Location = new Point(288, 530);
+            btnSaveDynamicWeighing.Name = "btnSaveDynamicWeighing";
+            btnSaveDynamicWeighing.Size = new Size(275, 43);
+            btnSaveDynamicWeighing.TabIndex = 26;
+            btnSaveDynamicWeighing.Text = "Сохранить взвешивание";
+            btnSaveDynamicWeighing.UseVisualStyleBackColor = true;
+            btnSaveDynamicWeighing.Click += btnSaveDynamicWeighing_Click;
             // 
             // DynamicWeighing
             // 

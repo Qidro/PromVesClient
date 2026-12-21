@@ -23,6 +23,7 @@ namespace PromVesClient
         private readonly ILogger<DynamicWeighing> _logger;
         private readonly ReceiptPrintSettingsService _receiptPrintSettingsService;
         private readonly StaticWeighingService _staticWeighingService;
+        private readonly PhotofixationService _photofixationService;
         private readonly CurrentUserService _currentUserService;
         //Таймер периодической проверки канала команд (порт 5005).
         //По этому порту данные могут не приходить очень долго, поэтому следить
@@ -78,12 +79,28 @@ namespace PromVesClient
             Converters = { new FlexibleDateTimeConverter() }
         };
         private volatile bool _isClosing;
+        //название файла видео, если оно было создано при динамическом взвешивании
+        private string? fileNameVideo;
+        //Настройки разбора JSON-ответов сервера (имена полей в ответе могут
+        //отличаться регистром).
+        private static readonly JsonSerializerOptions CameraJsonOptions = new()
+        {
+            PropertyNameCaseInsensitive = true
+        };
+        //Ожидание ответа сервера на команду CapturePhoto (канал команд, порт 5005).
+        //Ответ сопоставляется с запросом по requestId: сервер может прислать
+        //ответ на устаревшую команду, и его нельзя принимать за текущий.
+        private readonly object _capturePhotoLock = new();
+
+        private TaskCompletionSource<CapturePhotoResponseDto>? _pendingCapturePhoto;
+        private string? _pendingCapturePhotoRequestId;
         // Инициализирует форму и подписывает её на события TCP-сервиса.
         public DynamicWeighing(
             TcpService tcpService,
             ILogger<DynamicWeighing> logger,
             ReceiptPrintSettingsService receiptPrintSettingsService,
             StaticWeighingService staticWeighingService,
+            PhotofixationService photofixationService,
             CurrentUserService currentUserService,
             [FromKeyedServices("CommandTcpService")] TcpService commandTcpService)
         {
@@ -91,6 +108,7 @@ namespace PromVesClient
             _logger = logger;
             _receiptPrintSettingsService = receiptPrintSettingsService;
             _staticWeighingService = staticWeighingService;
+            _photofixationService = photofixationService;
             _currentUserService = currentUserService;
             _commandTcpService = commandTcpService;
             InitializeComponent();
@@ -101,6 +119,7 @@ namespace PromVesClient
 
             _tcpService.MessageReceived += OnMessageReceived;
             _tcpService.ConnectionError += OnConnectionError;
+            _commandTcpService.MessageReceived += OnCommandMessageReceived;
             _commandTcpService.ConnectionError += OnCommandConnectionError;
             FormClosing += DynamicWeighing_FormClosing;
 
@@ -455,6 +474,7 @@ namespace PromVesClient
                     _vagonNumberTexts.Clear();
                     dataDynamicTable.Rows.Clear();
                     _isFinishingWeighing = false;
+                    fileNameVideo = null;
                     _lastCaptureCommand = null;
                     await _tcpService.ConnectAsync(5004);
                     _isWeighingActive = true;
@@ -817,6 +837,7 @@ namespace PromVesClient
             _pingTimer.Tick -= PingTimer_Tick;
             _tcpService.MessageReceived -= OnMessageReceived;
             _tcpService.ConnectionError -= OnConnectionError;
+            _commandTcpService.MessageReceived -= OnCommandMessageReceived;
             _commandTcpService.ConnectionError -= OnCommandConnectionError;
             commandChannelTimer.Stop();
             await _tcpService.DisconnectAsync();
@@ -953,6 +974,27 @@ namespace PromVesClient
                         return;
                     }
 
+                    if (_currentUserService.UseCamera)
+                    {
+                        // Фото пока не создаётся, поэтому передаём null.
+                        // Видео одно для всего динамического взвешивания и
+                        // сохраняется с каждой записью взвешивания.
+                        var mediaResult = await _photofixationService.SaveAsync(
+                            weighingResult.Data!,
+                            null,
+                            fileNameVideo);
+
+                        if (!mediaResult.Success)
+                        {
+                            MessageBox.Show(
+                                "Данные взвешивания сохранены, но видео не было сохранено. Причина: "
+                                + mediaResult.Message,
+                                "Ошибка сохранения видео",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Warning);
+                        }
+                    }
+
                     savedRows++;
                 }
 
@@ -1026,6 +1068,90 @@ namespace PromVesClient
             }
 
             return 0;
+        }
+
+        // Обрабатывает данные, принятые сервером по каналу команд (порт 5005).
+        // Ответ CapturePhoto передаётся ожидающей команде, а отдельное сообщение
+        // с именем видео сохраняется до нажатия кнопки сохранения взвешивания.
+        private void OnCommandMessageReceived(string message)
+        {
+            if (TryHandleCapturePhotoResponse(message))
+            {
+                return;
+            }
+
+            InvokeOnUiThread(() =>
+            fileNameVideo = message.Replace("VideoFile:", "").Trim()
+            );
+        }
+
+        // Пытается разобрать сообщение канала команд как ответ на запрос с requestId.
+        // Возвращает true, если сообщение является таким ответом (его не нужно
+        // показывать пользователю как есть). Ожидающую команду завершает, только
+        // если requestId совпадает с текущим запросом.
+        private bool TryHandleCapturePhotoResponse(string message)
+        {
+            //Ответ сервера — JSON-объект; остальные сообщения обрабатываем как раньше.
+            if (!message.TrimStart().StartsWith('{'))
+            {
+                return false;
+            }
+
+            CapturePhotoResponseDto? response;
+
+            try
+            {
+                response = JsonSerializer.Deserialize<CapturePhotoResponseDto>(
+                    message,
+                    CameraJsonOptions);
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "Получено сообщение канала команд с некорректным JSON: {Message}",
+                    message);
+
+                return false;
+            }
+
+            //Ответ без requestId нельзя сопоставить с запросом.
+            if (response is null || string.IsNullOrWhiteSpace(response.requestId))
+            {
+                return false;
+            }
+
+            TaskCompletionSource<CapturePhotoResponseDto>? completion = null;
+
+            lock (_capturePhotoLock)
+            {
+                if (_pendingCapturePhoto is not null
+                    && _pendingCapturePhotoRequestId == response.requestId)
+                {
+                    completion = _pendingCapturePhoto;
+                    _pendingCapturePhoto = null;
+                    _pendingCapturePhotoRequestId = null;
+                }
+            }
+
+            if (completion is null)
+            {
+                //Ответ на чужой или уже завершённый запрос — ожидание не трогаем.
+                _logger.LogWarning(
+                    "Получен ответ на CapturePhoto с неизвестным requestId: {RequestId}. Ответ проигнорирован.",
+                    response.requestId);
+
+                return true;
+            }
+
+            _logger.LogInformation(
+                "Получен ответ на CapturePhoto (requestId: {RequestId}, success: {Success}, fileName: {FileName}).",
+                response.requestId,
+                response.success,
+                response.fileName);
+
+            completion.TrySetResult(response);
+            return true;
         }
     }
 }
