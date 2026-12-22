@@ -82,8 +82,9 @@ namespace PromVesClient
         private volatile bool _isClosing;
         //название файла видео, если оно было создано при динамическом взвешивании
         private string? fileNameVideo;
-        // Последние данные, полученные от сервиса распознавания по порту 5007.
-        private RecognitionData? _lastRecognitionData;
+        // Данные, полученные от сервиса распознавания по порту 5007
+        // в рамках текущего динамического взвешивания.
+        private readonly List<RecognitionData> _lastRecognitionData = new();
         //Настройки разбора JSON-ответов сервера (имена полей в ответе могут
         //отличаться регистром).
         private static readonly JsonSerializerOptions CameraJsonOptions = new()
@@ -345,7 +346,22 @@ namespace PromVesClient
                     return;
                 }
 
-                _lastRecognitionData = recognitionData;
+                // Не добавляем повторное распознавание того же вагона.
+                bool numberAlreadyReceived = _lastRecognitionData.Exists(data =>
+                    string.Equals(
+                        data.Number.Trim(),
+                        recognitionData.Number.Trim(),
+                        StringComparison.OrdinalIgnoreCase));
+
+                if (numberAlreadyReceived)
+                {
+                    //_logger.LogInformation(
+                    //    "Распознавание вагона {Number} уже получено, повторное сообщение пропущено.",
+                    //    recognitionData.Number);
+                    return;
+                }
+
+                _lastRecognitionData.Add(recognitionData);
 
                 MessageBox.Show(
                     $"Получено распознавание вагона {recognitionData.Number}, фото {recognitionData.FileNamePhoto}, время {recognitionData.PhotoTime}.",
@@ -558,7 +574,7 @@ namespace PromVesClient
                     dataDynamicTable.Rows.Clear();
                     _isFinishingWeighing = false;
                     fileNameVideo = null;
-                    _lastRecognitionData = null;
+                    _lastRecognitionData.Clear();
                     _lastCaptureCommand = null;
                     await _tcpService.ConnectAsync(5004);
                     _isWeighingActive = true;
@@ -677,11 +693,33 @@ namespace PromVesClient
                 row.Cells["L2"].Value = FormatWeight(GetSensorWeight(result, 2));
                 row.Cells["R2"].Value = FormatWeight(GetSensorWeight(result, 3));
 
+                ProcessRecognitionForResult(row, result);
+
                 // Запоминаем время сразу после добавления, чтобы повтор этого
                 // результата в следующем сообщении не создал дубликат.
                 _knownResultStartTimes.Add(result.StartTime);
                 _weighingResults.Add(result);
             }
+        }
+
+        // Подставляет номер вагона из распознавания, если фотография была создана
+        // во время прохождения вагона через весы.
+        private void ProcessRecognitionForResult(
+            DataGridViewRow row,
+            RailcarWeightResultDto result)
+        {
+            RecognitionData? recognitionData = _lastRecognitionData.Find(data =>
+                data.PhotoTime >= result.StartTime
+                && data.PhotoTime <= result.EndTime);
+
+            if (recognitionData is null || string.IsNullOrWhiteSpace(recognitionData.Number))
+            {
+                return;
+            }
+
+            string number = recognitionData.Number.Trim();
+            _vagonNumberTexts[row.Index] = number;
+            row.Cells["VagonNumber"].Value = number;
         }
 
         // Каждые 5 секунд отправляет Ping и ожидает ответ Pong.
@@ -947,7 +985,6 @@ namespace PromVesClient
             {
                 // Завершаем редактирование ComboBox до чтения значений таблицы.
                 dataDynamicTable.EndEdit();
-                int savedRows = 0;
                 string operatorName = _currentUserService.CurrentUser?.Name ?? "Неизвестный пользователь";
                 // Один идентификатор используется всеми взвешиваниями текущей таблицы.
                 Guid receiptId = Guid.NewGuid();
@@ -1089,12 +1126,11 @@ namespace PromVesClient
                         }
                     }
 
-                    savedRows++;
                 }
 
                 MessageBox.Show(
-                    $"Сохранено строк: {savedRows}.",
-                    "Данные сохранены",
+                    $"Данные динамического взвешивания успешно сохранены в БД",
+                    "Данные взвешивания сохранены",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }
