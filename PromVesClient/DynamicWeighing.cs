@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using System.Windows.Forms;
 using Microsoft.Extensions.DependencyInjection;
@@ -708,19 +709,35 @@ namespace PromVesClient
             DataGridViewRow row,
             RailcarWeightResultDto result)
         {
-            RecognitionData? recognitionData = _lastRecognitionData.Find(data =>
-                data.PhotoTime >= result.StartTime
-                && data.PhotoTime <= result.EndTime);
+            List<RecognitionData> recognitionDatas = _lastRecognitionData
+                .Where(data =>
+                    data.PhotoTime >= result.StartTime
+                    && data.PhotoTime <= result.EndTime)
+                .ToList();
 
-            if (recognitionData is null || string.IsNullOrWhiteSpace(recognitionData.Number))
+            List<string> numbers = recognitionDatas
+                .Select(data => data.Number.Trim())
+                .Where(number => !string.IsNullOrWhiteSpace(number))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (numbers.Count == 0
+                || row.Cells["VagonNumber"] is not DataGridViewComboBoxCell comboCell)
             {
                 return;
             }
 
-            string number = recognitionData.Number.Trim();
-            _vagonNumberTexts[row.Index] = number;
-            row.Cells["VagonNumber"].Value = number;
+            // Добавляем все найденные номера в выпадающий список ячейки.
+            comboCell.Items.Clear();
+            foreach (string number in numbers)
+            {
+                comboCell.Items.Add(number);
+            }
+
+            // В ячейке оставляем выбранным первый номер, остальные доступны в списке.
+            string selectedNumber = numbers[0];
             _vagonNumberTexts[row.Index] = selectedNumber;
+            comboCell.Value = selectedNumber;
         }
 
         // Каждые 5 секунд отправляет Ping и ожидает ответ Pong.
