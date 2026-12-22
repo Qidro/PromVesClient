@@ -720,6 +720,7 @@ namespace PromVesClient
             string number = recognitionData.Number.Trim();
             _vagonNumberTexts[row.Index] = number;
             row.Cells["VagonNumber"].Value = number;
+            _vagonNumberTexts[row.Index] = selectedNumber;
         }
 
         // Каждые 5 секунд отправляет Ping и ожидает ответ Pong.
