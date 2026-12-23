@@ -364,11 +364,11 @@ namespace PromVesClient
 
                 _lastRecognitionData.Add(recognitionData);
 
-                MessageBox.Show(
-                    $"Получено распознавание вагона {recognitionData.Number}, фото {recognitionData.FileNamePhoto}, время {recognitionData.PhotoTime}.",
-                    "Распознавание вагона",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
+                //MessageBox.Show(
+                //    $"Получено распознавание вагона {recognitionData.Number}, фото {recognitionData.FileNamePhoto}, время {recognitionData.PhotoTime}.",
+                //    "Распознавание вагона",
+                //    MessageBoxButtons.OK,
+                //    MessageBoxIcon.Information);
 
                 _logger.LogInformation(
                     "Получено распознавание вагона {Number}, фото {FileNamePhoto}, время {PhotoTime}.",
@@ -1125,12 +1125,18 @@ namespace PromVesClient
 
                     if (_currentUserService.UseCameraPhoto || _currentUserService.UseCameraVideo)
                     {
-                        // Фото пока не создаётся, поэтому передаём null.
+                        string? fileNamePhoto = _lastRecognitionData
+                            .FirstOrDefault(data => string.Equals(
+                                data.Number.Trim(),
+                                weighing.VagonNumber.Trim(),
+                                StringComparison.OrdinalIgnoreCase))
+                            ?.FileNamePhoto;
+
                         // Видео одно для всего динамического взвешивания и
                         // сохраняется с каждой записью взвешивания.
                         var mediaResult = await _photofixationService.SaveAsync(
                             weighingResult.Data!,
-                            null,
+                            fileNamePhoto,
                             fileNameVideo);
 
                         if (!mediaResult.Success)

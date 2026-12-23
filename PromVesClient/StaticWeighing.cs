@@ -121,6 +121,8 @@ namespace PromVesClient
         //Максимальное время ожидания одной попытки отправки завершающей команды.
         //Ограничение нужно, если SendMessageAsync зациклится на «наполовину живом» сокете.
         private const int FinalCaptureCommandTimeoutMs = 2000;
+        // Не допускает повторный запуск фильтра во время обновления элементов ComboBox.
+        private bool _isFilteringWagonNumbers;
         //Пауза между попытками отправки завершающей команды.
         private const int FinalCaptureCommandDelayMs = 500;
         //Номер текущего взвешивания. Фоновая отправка EndCapture проверяет его,
@@ -186,12 +188,12 @@ namespace PromVesClient
                 btnSwitchingPlatform.Visible = true;
             }
             comboBoxVagonNumber.DropDownStyle = ComboBoxStyle.DropDown;
-            if (_currentUserService.UseCameraPhoto == false && _currentUserService.UseCameraVideo == false)
+            if (_currentUserService.Recognition == false)
             {
                 comboBoxVagonNumber.DropDown += comboBoxVagonNumber_DropDown;
                 comboBoxVagonNumber.SelectedIndexChanged += comboBoxVagonNumber_SelectedIndexChanged;
+                comboBoxVagonNumber.TextUpdate += comboBoxVagonNumber_TextUpdate;
             }
-            //comboBoxVagonNumber.TextUpdate += comboBoxVagonNumber_TextUpdate;
             //регистрации метода на ожидание новых данных
             _tcpService.MessageReceived += ProcessMessage;
             //регистрация метода на ожидание ошибок
@@ -283,7 +285,10 @@ namespace PromVesClient
         //подгрузка данных
         private async void StaticWeighing_Load(object sender, EventArgs e)
         {
-            await GetWagonReference();
+            if (_currentUserService.Recognition == false)
+            {
+                await GetWagonReference();
+            }
         }
         private async Task GetWagonReference()
         {
@@ -1497,18 +1502,60 @@ namespace PromVesClient
         // Фильтрует список вагонов по уже введённому префиксу номера.
         private void comboBoxVagonNumber_DropDown(object sender, EventArgs e)
         {
-            if (ReferenceWagonList == null)
+            // При открытии списка показываем вагоны, соответствующие уже введённому префиксу.
+            FilterWagonNumbers(false);
+        }
+
+        // Фильтрует список вагонов после каждого введённого символа.
+        private void comboBoxVagonNumber_TextUpdate(object sender, EventArgs e)
+        {
+            // После ввода цифры обновляем элементы и оставляем список открытым.
+            FilterWagonNumbers(true);
+        }
+
+        private void FilterWagonNumbers(bool openDropDown)
+        {
+            // Справочник может быть ещё не загружен, а повторный вызов приводит к рекурсии.
+            if (ReferenceWagonList == null || _isFilteringWagonNumbers)
                 return;
 
-            string searchText = comboBoxVagonNumber.Text;
+            _isFilteringWagonNumbers = true;
+            try
+            {
+                // Сохраняем текст и позицию курсора, потому что очистка Items может их изменить.
+                string searchText = comboBoxVagonNumber.Text;
+                int selectionStart = comboBoxVagonNumber.SelectionStart;
 
-            var filteredWagons = ReferenceWagonList
-                .Where(x => x.WagonNumber.StartsWith(searchText))
-                .Select(x => x.WagonNumber)
-                .ToArray();
+                // Оставляем только номера вагонов, начинающиеся с введённого текста.
+                var filteredWagons = ReferenceWagonList
+                    .Where(x => x.WagonNumber.StartsWith(searchText, StringComparison.OrdinalIgnoreCase))
+                    .Select(x => x.WagonNumber)
+                    .ToArray();
 
-            comboBoxVagonNumber.Items.Clear();
-            comboBoxVagonNumber.Items.AddRange(filteredWagons);
+                // Обновляем список одной операцией, чтобы не показывать промежуточное состояние.
+                comboBoxVagonNumber.BeginUpdate();
+                try
+                {
+                    comboBoxVagonNumber.Items.Clear();
+                    comboBoxVagonNumber.Items.AddRange(filteredWagons);
+                    comboBoxVagonNumber.Text = searchText;
+                    comboBoxVagonNumber.SelectionStart = Math.Min(selectionStart, searchText.Length);
+                    comboBoxVagonNumber.SelectionLength = 0;
+                }
+                finally
+                {
+                    comboBoxVagonNumber.EndUpdate();
+                }
+
+                // При вводе текста раскрываем отфильтрованный список без повторного открытия.
+                if (openDropDown && !comboBoxVagonNumber.DroppedDown)
+                    comboBoxVagonNumber.DroppedDown = true;
+            }
+            finally
+            {
+                // Разрешаем следующую фильтрацию после полного завершения текущей.
+                _isFilteringWagonNumbers = false;
+            }
         }
         // Показывает грузоподъёмность выбранного вагона.
         private void comboBoxVagonNumber_SelectedIndexChanged(object sender, EventArgs e)
