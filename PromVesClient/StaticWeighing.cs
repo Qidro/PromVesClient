@@ -39,6 +39,8 @@ namespace PromVesClient
         //отдельный канал команд камеры (тот же IP, порт 5005):
         //отправка StartCapture/EndCapture и приём данных сервера
         private readonly TcpService _commandTcpService;
+        // Отдельный канал распознавания вагонов (порт 5007).
+        private readonly TcpService _recognitionTcpService;
 
         //private TcpClient? _client;
         //private NetworkStream? _stream;
@@ -145,7 +147,8 @@ namespace PromVesClient
         // StaticWeighing передаёт ему идентификатор созданной записи Weighing.
         // Конструктор настраивает форму, графики, табло и подписывает форму на события TCP-сервисов.
         public StaticWeighing(ILogger<StaticWeighing> logger, StaticWeighingService staticWeighingService, PhotofixationService photofixationService, CurrentUserService currentUserService, TcpService tcpService,
-            [FromKeyedServices("CommandTcpService")] TcpService commandTcpService)
+            [FromKeyedServices("CommandTcpService")] TcpService commandTcpService,
+            [FromKeyedServices("RecognitionTcpService")] TcpService recognitionTcpService)
         {
             _staticWeighingService = staticWeighingService;
             _photofixationService = photofixationService;
@@ -153,6 +156,7 @@ namespace PromVesClient
             _currentUserService = currentUserService;
             _tcpService = tcpService;
             _commandTcpService = commandTcpService;
+            _recognitionTcpService = recognitionTcpService;
             int graphCount = _currentUserService.GetGraphsCount();
 
             //Сервер при GraphsCount = 6 присылает данные для трёх платформ,
@@ -200,6 +204,9 @@ namespace PromVesClient
             _tcpService.ConnectionError += OnConnectionError;
             //приём данных канала команд (5005): на время теста показываем полученное в MessageBox
             _commandTcpService.MessageReceived += OnCommandMessageReceived;
+            // Приём номеров вагонов от сервера распознавания (порт 5007).
+            _recognitionTcpService.MessageReceived += OnRecognitionMessageReceived;
+            _recognitionTcpService.ConnectionError += OnRecognitionConnectionError;
             //ошибки канала команд не должны влиять на взвешивание — только лог
             //и отдельное (независимое от канала веса) переподключение этого канала
             _commandTcpService.ConnectionError += OnCommandConnectionError;
@@ -310,6 +317,82 @@ namespace PromVesClient
             }
         }
 
+        // Подключает канал распознавания вагонов к порту 5007.
+        private async Task ConnectRecognitionChannelAsync()
+        {
+            if (_recognitionTcpService.ServerConnected)
+                return;
+
+            try
+            {
+                await _recognitionTcpService.ConnectAsync(5007);
+                _logger.LogInformation("Успешное подключение к серверу распознавания на порту 5007.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Не удалось подключиться к каналу распознавания (порт 5007).");
+                InvokeOnUiThread(() => MessageBox.Show(
+                    $"Не удалось подключиться к каналу распознавания (порт 5007): {ex.Message}",
+                    "Ошибка подключения распознавания",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning));
+            }
+        }
+
+        // Обрабатывает разрыв соединения с каналом распознавания.
+        private void OnRecognitionConnectionError(Exception exception)
+        {
+            _logger.LogWarning(exception, "Потеряна связь с каналом распознавания (порт 5007).");
+        }
+
+        // Разбирает JSON-сообщение от сервера распознавания и добавляет номер вагона в ComboBox.
+        private void OnRecognitionMessageReceived(string message)
+        {
+            if (!_currentUserService.Recognition || string.Equals(message.Trim(), "Ping", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            try
+            {
+                RecognitionData? recognitionData = JsonSerializer.Deserialize<RecognitionData>(
+                    message,
+                    CameraJsonOptions);
+
+                string wagonNumber = recognitionData?.Number.Trim() ?? string.Empty;
+                if (wagonNumber.Length == 0)
+                    return;
+
+                InvokeOnUiThread(() =>
+                {
+                    // Сначала ищем номер среди уже добавленных элементов, чтобы не создавать дубликат.
+                    int itemIndex = -1;
+                    for (int i = 0; i < comboBoxVagonNumber.Items.Count; i++)
+                    {
+                        if (string.Equals(
+                            comboBoxVagonNumber.Items[i]?.ToString(),
+                            wagonNumber,
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            itemIndex = i;
+                            break;
+                        }
+                    }
+
+                    if (itemIndex < 0)
+                    {
+                        comboBoxVagonNumber.Items.Add(wagonNumber);
+                        itemIndex = comboBoxVagonNumber.Items.Count - 1;
+                    }
+
+                    // Выбираем полученный номер, в том числе если он уже был в списке.
+                    comboBoxVagonNumber.SelectedIndex = itemIndex;
+                });
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogWarning(ex, "Не удалось разобрать данные распознавания: {Message}.", message);
+            }
+        }
+
         private void pictureBox6_Click(object sender, EventArgs e)
         {
 
@@ -403,10 +486,11 @@ namespace PromVesClient
                         // Уведомляем сервер о начале захвата. Ошибка связи не должна
                         // отменять локальное начало операции взвешивания.
                         await TrySendCaptureCommandAsync("StartCapture");
-                        if (_currentUserService.Recognition)
-                        {
-                            await TrySendCaptureCommandAsync("StartRecognitionWagon");
-                        }
+                    }
+                    if (_currentUserService.Recognition)
+                    {
+                        await ConnectRecognitionChannelAsync();
+                        await TrySendCaptureCommandAsync("StartRecognitionWagon");
                     }
 
                     btnWeighing.Text = "Закончить взвешивание";
@@ -422,6 +506,7 @@ namespace PromVesClient
                     //закрываем и канал команд, если он успел подключиться
                     commandChannelTimer.Stop();
                     await _commandTcpService.DisconnectAsync();
+                    await _recognitionTcpService.DisconnectAsync();
                     //MessageBox.Show("Соединение закрыто");
                     graphTimer.Stop();
                     MessageBox.Show(
@@ -1374,34 +1459,43 @@ namespace PromVesClient
                 MessageBox.Show("Данные взвешивания не были сохранены в БД. Причина: " + result.Message, "Возникла ошибки при сохранении в БД", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 btnSaveWeight.Enabled = true;
             }
-            else if (_currentUserService.UseCameraPhoto || _currentUserService.UseCameraVideo)
+            else
             {
-                // Используем Id только что созданного Weighing, чтобы связать с ним фото и видео.
-                // Путь задаётся внутри PhotofixationService и сейчас равен "моя папка".
-                var mediaResult = await _photofixationService.SaveAsync(
-                    result.Data!,
-                    fileNamePhoto,
-                    fileNameVideo);
+                // После успешного сохранения номер больше не должен оставаться
+                // выбранным для следующего статического взвешивания.
+                comboBoxVagonNumber.Items.Clear();
+                comboBoxVagonNumber.Text = string.Empty;
+                txtLoadCapacity.Clear();
 
-                if (!mediaResult.Success)
+                if (_currentUserService.UseCameraPhoto || _currentUserService.UseCameraVideo)
                 {
-                    MessageBox.Show(
-                        "Данные взвешивания сохранены, но фотофиксация не была сохранена в БД. Причина: " + mediaResult.Message,
-                        "Ошибка сохранения фотофиксации",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
+                    // Используем Id только что созданного Weighing, чтобы связать с ним фото и видео.
+                    // Путь задаётся внутри PhotofixationService и сейчас равен "моя папка".
+                    var mediaResult = await _photofixationService.SaveAsync(
+                        result.Data!,
+                        fileNamePhoto,
+                        fileNameVideo);
+
+                    if (!mediaResult.Success)
+                    {
+                        MessageBox.Show(
+                            "Данные взвешивания сохранены, но фотофиксация не была сохранена в БД. Причина: " + mediaResult.Message,
+                            "Ошибка сохранения фотофиксации",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                    }
+                    else
+                    {
+                        MessageBox.Show("Данные и фотофиксация успешно сохранены в БД", "Данные сохранены", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+
+                    btnSaveWeight.Enabled = true;
                 }
                 else
                 {
-                    MessageBox.Show("Данные и фотофиксация успешно сохранены в БД", "Данные сохранены", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("Данные успешно сохранены в БД", "Данные сохранены", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    btnSaveWeight.Enabled = true;
                 }
-
-                btnSaveWeight.Enabled = true;
-            }
-            else
-            {
-                MessageBox.Show("Данные успешно сохранены в БД", "Данные сохранены", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                btnSaveWeight.Enabled = true;
             }
         }
         // Добавляет новое значение в историю графика и обновляет его отображение.
