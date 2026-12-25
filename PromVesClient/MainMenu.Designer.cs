@@ -41,8 +41,8 @@
             отчетыToolStripMenuItem = new ToolStripMenuItem();
             справочникВагоновToolStripMenuItem = new ToolStripMenuItem();
             PMCalibrationToolStripMenuItem = new ToolStripMenuItem();
-            label1 = new Label();
             настройкаTCPIPToolStripMenuItem = new ToolStripMenuItem();
+            label1 = new Label();
             menuStrip1.SuspendLayout();
             SuspendLayout();
             // 
@@ -59,6 +59,7 @@
             // 
             // dynamicWeighing
             // 
+            dynamicWeighing.Enabled = false;
             dynamicWeighing.Font = new Font("Segoe UI", 15.75F, FontStyle.Regular, GraphicsUnit.Point, 204);
             dynamicWeighing.Location = new Point(12, 123);
             dynamicWeighing.Name = "dynamicWeighing";
@@ -145,6 +146,13 @@
             PMCalibrationToolStripMenuItem.Text = "Калибровка ПН";
             PMCalibrationToolStripMenuItem.Click += калибровкаПНToolStripMenuItem_Click;
             // 
+            // настройкаTCPIPToolStripMenuItem
+            // 
+            настройкаTCPIPToolStripMenuItem.Name = "настройкаTCPIPToolStripMenuItem";
+            настройкаTCPIPToolStripMenuItem.Size = new Size(195, 22);
+            настройкаTCPIPToolStripMenuItem.Text = "Настройка TCP/IP";
+            настройкаTCPIPToolStripMenuItem.Click += настройкаTCPIPToolStripMenuItem_Click;
+            // 
             // label1
             // 
             label1.AutoSize = true;
@@ -154,13 +162,6 @@
             label1.TabIndex = 4;
             label1.Text = "label1";
             label1.Visible = false;
-            // 
-            // настройкаTCPIPToolStripMenuItem
-            // 
-            настройкаTCPIPToolStripMenuItem.Name = "настройкаTCPIPToolStripMenuItem";
-            настройкаTCPIPToolStripMenuItem.Size = new Size(195, 22);
-            настройкаTCPIPToolStripMenuItem.Text = "Настройка TCP/IP";
-            настройкаTCPIPToolStripMenuItem.Click += настройкаTCPIPToolStripMenuItem_Click;
             // 
             // MainMenu
             // 
